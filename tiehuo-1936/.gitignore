@@ -1,0 +1,10 @@
+# 依赖（开发期）
+node_modules/
+package-lock.json
+
+# 调试截图
+*.png
+
+# 系统
+.DS_Store
+Thumbs.db

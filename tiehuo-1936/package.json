@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "martinez-polygon-clipping": "^0.8.1",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  }
+}

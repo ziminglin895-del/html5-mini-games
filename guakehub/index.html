@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>挂科Hub - 期末周大学生的精神状态</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--accent:#ff6b6b;--accent-dark:#ee5a24;--bg-dark:#0a0a0a;--bg-card:#1a1a1a;--bg-header:#0d0d0d;--text:#e0e0e0;--text-dim:#888;--text-bright:#fff;--gold:#ffd700;--green:#00d4aa;--blue:#0984e3;--purple:#a29bfe}
+body{font-family:'Noto Sans SC',-apple-system,sans-serif;background:var(--bg-dark);color:var(--text);min-height:100vh;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+
+/* AGE GATE */
+#age-gate{position:fixed;inset:0;z-index:10000;background:var(--bg-dark);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:30px;transition:opacity .5s}
+#age-gate.hidden{opacity:0;pointer-events:none}
+.age-warning{background:#1a1a1a;border:2px solid var(--accent);border-radius:12px;padding:40px 50px;text-align:center;max-width:550px}
+.age-warning .icon{font-size:4rem;margin-bottom:15px}
+.age-warning h2{font-size:1.4rem;margin-bottom:12px;color:var(--text-bright)}
+.age-warning p{color:var(--text-dim);line-height:1.6;margin-bottom:25px;font-size:.95rem}
+.age-warning .highlight{color:var(--accent);font-weight:700}
+.age-buttons{display:flex;gap:15px;justify-content:center}
+.age-buttons button{padding:14px 40px;border-radius:8px;font-size:1rem;font-weight:700;cursor:pointer;border:none;transition:all .2s}
+.btn-enter{background:var(--accent);color:#fff}.btn-enter:hover{background:var(--accent-dark);transform:scale(1.05)}
+.btn-leave{background:#333;color:var(--text)}.btn-leave:hover{background:#444}
+
+/* HEADER */
+header{background:var(--bg-header);border-bottom:3px solid var(--accent);padding:0 20px;position:sticky;top:0;z-index:100}
+.header-inner{max-width:1400px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{font-size:1.3rem;font-weight:900;cursor:pointer;user-select:none;white-space:nowrap}
+.logo .挂{color:var(--accent)}.logo .科{color:var(--gold)}.logo .hub{color:var(--text-dim);font-size:.8rem;margin-left:2px}
+.search-wrap{flex:1;max-width:500px;margin:0 30px;position:relative}
+.search-wrap input{width:100%;padding:10px 16px;border-radius:20px;border:2px solid #333;background:#111;color:var(--text);font-size:.9rem;outline:none;transition:border-color .2s}
+.search-wrap input:focus{border-color:var(--accent)}
+.search-wrap input::placeholder{color:#555}
+.header-actions{display:flex;align-items:center;gap:15px}
+.btn-upload{background:var(--accent);color:#fff;border:none;padding:8px 18px;border-radius:20px;font-weight:700;font-size:.85rem;cursor:pointer;transition:background .2s}
+.btn-upload:hover{background:var(--accent-dark)}
+.user-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#ff9ff3);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;color:#fff;cursor:pointer}
+
+/* TICKER */
+.live-ticker{background:#111;border-bottom:1px solid #222;overflow:hidden;height:32px;display:flex;align-items:center}
+.live-badge{background:var(--accent);color:#fff;font-size:.7rem;font-weight:700;padding:3px 10px;margin-right:12px;flex-shrink:0;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.ticker-content{display:flex;gap:40px;animation:ticker 60s linear infinite;white-space:nowrap;font-size:.8rem;color:var(--text-dim)}
+.ticker-content span{color:var(--accent);font-weight:600}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* HOT SEARCH */
+.hot-search{max-width:1400px;margin:0 auto;padding:14px 20px}
+.hot-search-title{font-size:1rem;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.hot-search-title .icon{color:var(--accent)}
+.hot-list{display:flex;flex-wrap:wrap;gap:8px}
+.hot-item{background:#1a1a1a;border:1px solid #333;padding:6px 14px;border-radius:16px;font-size:.8rem;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:6px}
+.hot-item:hover{border-color:var(--accent);color:var(--accent)}
+.hot-item .rank{font-weight:900;font-size:.75rem;min-width:18px}
+.hot-item .rank.top3{color:var(--accent)}
+.hot-item .rank.normal{color:var(--text-dim)}
+.hot-item .tag{font-size:.65rem;padding:1px 6px;border-radius:8px;font-weight:700}
+.hot-item .tag.沸{background:#ff0000;color:#fff}
+.hot-item .tag.热{background:var(--accent);color:#fff}
+.hot-item .tag.新{background:var(--blue);color:#fff}
+.hot-item .tag.荐{background:var(--green);color:#fff}
+
+/* GPA REGIONS */
+.gpa-regions{max-width:1400px;margin:0 auto;padding:0 20px 10px}
+.gpa-title{font-size:1rem;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.gpa-title .icon{color:var(--gold)}
+.gpa-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.gpa-card{background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:14px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.gpa-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.gpa-card .flag{font-size:1.8rem;margin-bottom:6px}
+.gpa-card .region-name{font-size:.9rem;font-weight:700;color:var(--text-bright);margin-bottom:4px}
+.gpa-card .gpa-system{font-size:.75rem;color:var(--text-dim);margin-bottom:6px;line-height:1.4}
+.gpa-card .gpa-range{display:flex;gap:4px;flex-wrap:wrap}
+.gpa-card .gpa-tag{font-size:.65rem;padding:2px 6px;border-radius:6px;font-weight:600}
+.gpa-card .gpa-tag.good{background:#1a3a1a;color:#00ff00}
+.gpa-card .gpa-tag.mid{background:#3a3a1a;color:#ffff00}
+.gpa-card .gpa-tag.bad{background:#3a1a1a;color:#ff3333}
+.gpa-card .gpa-tag.dead{background:#2a0a0a;color:#ff0000}
+.gpa-card .quota{font-size:.7rem;color:var(--accent);margin-top:6px;font-weight:600}
+.gpa-card .quote{font-size:.7rem;color:var(--text-dim);margin-top:4px;font-style:italic;line-height:1.3}
+
+/* ZHANG XUEFENG */
+.xuefeng-section{max-width:1400px;margin:0 auto;padding:0 20px 10px}
+.xuefeng-banner{background:linear-gradient(135deg,#1a0a00,#2a1500,#1a0a00);border:1px solid #333;border-radius:12px;padding:18px 24px;display:flex;align-items:center;gap:20px;cursor:pointer;transition:border-color .2s}
+.xuefeng-banner:hover{border-color:var(--gold)}
+.xuefeng-avatar{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#ff6b6b,#ffd700);display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0}
+.xuefeng-content{flex:1;min-width:0}
+.xuefeng-name{font-weight:900;color:var(--gold);font-size:1rem;margin-bottom:4px}
+.xuefeng-quote{font-size:.85rem;color:var(--text);line-height:1.5}
+.xuefeng-tag{font-size:.65rem;background:var(--gold);color:#000;padding:2px 8px;border-radius:8px;font-weight:700;margin-left:auto;flex-shrink:0}
+
+/* CATEGORIES */
+.categories{max-width:1400px;margin:0 auto;padding:14px 20px 8px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.categories::-webkit-scrollbar{display:none}
+.cat-pill{background:#222;border:1px solid #333;padding:7px 16px;border-radius:20px;font-size:.82rem;white-space:nowrap;cursor:pointer;color:var(--text);transition:all .2s;user-select:none}
+.cat-pill:hover,.cat-pill.active{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+
+/* FILTER BAR */
+.filter-bar{max-width:1400px;margin:0 auto;padding:8px 20px 12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:.82rem}
+.filter-group{display:flex;align-items:center;gap:6px}
+.filter-group label{color:var(--text-dim);font-weight:600;font-size:.75rem;text-transform:uppercase}
+.filter-btn{background:#1a1a1a;border:1px solid #333;color:var(--text);padding:5px 12px;border-radius:14px;cursor:pointer;font-size:.78rem;transition:all .15s}
+.filter-btn:hover,.filter-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+.result-count{margin-left:auto;color:var(--text-dim);font-size:.8rem}
+
+/* SECTION TITLES */
+.section-header{max-width:1400px;margin:18px auto 10px;padding:0 20px;display:flex;align-items:center;justify-content:space-between}
+.section-title{font-size:1.2rem;font-weight:700;display:flex;align-items:center;gap:8px}
+.section-title .icon{color:var(--accent)}
+
+/* VIDEO GRID */
+.video-grid{max-width:1400px;margin:0 auto;padding:0 20px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+.video-card{background:var(--bg-card);border-radius:10px;overflow:hidden;cursor:pointer;transition:transform .2s,box-shadow .2s}
+.video-card:hover{transform:translateY(-4px);box-shadow:0 8px 30px rgba(255,107,107,.15)}
+.thumbnail{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden}
+.thumbnail canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.duration{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.85);color:#fff;padding:2px 6px;border-radius:4px;font-size:.75rem;font-weight:600;z-index:4}
+.quality-badge{position:absolute;top:6px;left:6px;background:var(--accent);color:#fff;padding:2px 6px;border-radius:4px;font-size:.7rem;font-weight:700}
+.premium-icon{position:absolute;top:6px;right:6px;background:linear-gradient(135deg,#ffd700,#ff9ff3);color:#000;padding:2px 6px;border-radius:4px;font-size:.7rem;font-weight:700}
+.video-info{padding:10px 12px}
+.video-title{font-size:.88rem;font-weight:600;color:var(--text-bright);line-height:1.3;margin-bottom:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.video-meta{display:flex;align-items:center;gap:6px;font-size:.76rem;color:var(--text-dim);flex-wrap:wrap}
+.video-meta .channel{color:var(--accent);font-weight:600;cursor:pointer}
+.video-meta .channel:hover{text-decoration:underline}
+.video-meta .dot{font-size:.4rem}
+.rating-bar{margin-top:5px;height:3px;background:#333;border-radius:2px;overflow:hidden}
+.rating-bar .fill{height:100%;background:linear-gradient(90deg,#ff6b6b,#ffd700);border-radius:2px}
+
+/* LOAD MORE */
+.load-more-wrap{max-width:1400px;margin:0 auto 30px;padding:0 20px;text-align:center}
+.btn-load-more{background:#1a1a1a;border:2px solid #333;color:var(--text);padding:12px 40px;border-radius:25px;font-size:.9rem;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-load-more:hover{border-color:var(--accent);color:var(--accent)}
+
+/* AD BANNERS */
+.ad-banner{max-width:1400px;margin:0 auto 25px;padding:0 20px}
+.ad-content{border:1px solid #333;border-radius:10px;padding:18px 28px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.ad-content .ad-text h3{font-size:1rem;margin-bottom:3px}
+.ad-content .ad-text p{color:var(--text-dim);font-size:.83rem}
+.ad-content .ad-cta{background:var(--accent);color:#fff;padding:9px 22px;border-radius:20px;font-weight:700;font-size:.85rem;white-space:nowrap;cursor:pointer;border:none;transition:background .2s}
+.ad-content .ad-cta:hover{background:var(--accent-dark)}
+
+/* MODAL OVERLAY */
+.modal-overlay{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.95);overflow-y:auto}
+.modal-overlay.active{display:block}
+
+/* VIDEO MODAL */
+.vm-container{max-width:1100px;margin:0 auto;padding:20px}
+.vm-close{position:fixed;top:16px;right:24px;color:#fff;font-size:2rem;cursor:pointer;z-index:10001;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);border-radius:50%}
+.vm-main{display:flex;gap:20px}
+.vm-left{flex:1;min-width:0}
+.vm-right{width:320px;flex-shrink:0}
+.vm-player{width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden;position:relative;cursor:pointer}
+.vm-player canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.vm-player-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3);opacity:0;transition:opacity .2s;font-size:3rem;color:#fff;pointer-events:none}
+.vm-player:hover .vm-player-overlay{opacity:1}
+.vm-player.paused .vm-player-overlay{opacity:1}
+.vm-progress-wrap{height:6px;background:#333;cursor:pointer;border-radius:3px;margin-top:4px}
+.vm-progress{height:100%;background:var(--accent);border-radius:3px;width:0;transition:width .3s linear}
+.vm-controls{display:flex;align-items:center;gap:12px;padding:8px 0;font-size:.82rem;color:var(--text-dim)}
+.vm-ctrl-btn{background:none;border:none;color:var(--text);cursor:pointer;font-size:1rem;padding:4px;transition:color .15s}
+.vm-ctrl-btn:hover{color:var(--accent)}
+.vm-title{font-size:1.15rem;font-weight:700;color:var(--text-bright);margin:12px 0 8px;line-height:1.35}
+.vm-stats{display:flex;align-items:center;gap:16px;padding-bottom:12px;border-bottom:1px solid #222;font-size:.85rem;flex-wrap:wrap}
+.vm-views{color:var(--text-dim)}.vm-date{color:var(--text-dim)}
+.vm-actions{display:flex;gap:8px;margin-left:auto}
+.vm-action-btn{background:#222;border:1px solid #333;color:var(--text);padding:6px 14px;border-radius:20px;font-size:.8rem;cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .15s;font-weight:600}
+.vm-action-btn:hover{border-color:var(--accent);color:var(--accent)}
+.vm-action-btn.liked{background:#1a3a1a;border-color:#00cc00;color:#00ff00}
+.vm-channel-bar{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #222}
+.vm-ch-avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:.9rem;cursor:pointer}
+.vm-ch-info{flex:1}
+.vm-ch-name{font-weight:700;color:var(--text-bright);font-size:.95rem;cursor:pointer}
+.vm-ch-name:hover{color:var(--accent)}
+.vm-ch-subs{font-size:.78rem;color:var(--text-dim)}
+.btn-subscribe{background:var(--accent);color:#fff;border:none;padding:8px 20px;border-radius:20px;font-weight:700;font-size:.82rem;cursor:pointer;transition:background .2s}
+.btn-subscribe:hover{background:var(--accent-dark)}
+.btn-subscribe.subscribed{background:#333;color:var(--text-dim)}
+.vm-description{padding:14px 0;border-bottom:1px solid #222}
+.vm-desc-text{font-size:.85rem;color:var(--text-dim);line-height:1.6;white-space:pre-line}
+.vm-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.vm-tag{background:#222;border:1px solid #333;padding:4px 10px;border-radius:12px;font-size:.75rem;color:var(--text-dim);cursor:pointer;transition:all .15s}
+.vm-tag:hover{border-color:var(--accent);color:var(--accent)}
+
+/* COMMENTS */
+.vm-comments{padding:16px 0}
+.vm-comments-header{font-size:1rem;font-weight:700;margin-bottom:14px}
+.comment-input-wrap{display:flex;gap:10px;margin-bottom:20px;align-items:flex-start}
+.comment-input-wrap .ci-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#ff9ff3);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;color:#fff;flex-shrink:0}
+.comment-input{flex:1;background:#111;border:1px solid #333;border-radius:8px;padding:10px 14px;color:var(--text-dim);font-size:.85rem;font-family:inherit;resize:none;cursor:not-allowed}
+.comment{display:flex;gap:10px;margin-bottom:16px}
+.comment .c-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;color:#fff;flex-shrink:0}
+.comment .c-body{flex:1}
+.comment .c-name{font-size:.82rem;font-weight:700;color:var(--text-bright);display:inline}
+.comment .c-time{font-size:.72rem;color:var(--text-dim);margin-left:8px}
+.comment .c-text{font-size:.85rem;color:var(--text);line-height:1.5;margin-top:3px}
+.comment .c-actions{display:flex;gap:12px;margin-top:5px;font-size:.75rem;color:var(--text-dim)}
+.comment .c-actions span{cursor:pointer;transition:color .15s}
+.comment .c-actions span:hover{color:var(--accent)}
+
+/* RELATED */
+.vm-related-title{font-size:.9rem;font-weight:700;margin-bottom:12px;color:var(--text-bright)}
+.related-card{display:flex;gap:10px;margin-bottom:12px;cursor:pointer;border-radius:6px;padding:4px;transition:background .15s}
+.related-card:hover{background:#222}
+.related-thumb{width:160px;aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden;flex-shrink:0;position:relative}
+.related-thumb canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.related-dur{position:absolute;bottom:3px;right:3px;background:rgba(0,0,0,.85);padding:1px 4px;border-radius:3px;font-size:.65rem;color:#fff}
+.related-info{flex:1;min-width:0}
+.related-info .r-title{font-size:.78rem;font-weight:600;color:var(--text-bright);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:3px}
+.related-info .r-channel{font-size:.7rem;color:var(--text-dim)}
+.related-info .r-views{font-size:.7rem;color:var(--text-dim)}
+
+/* TOASTS */
+.toast-container{position:fixed;bottom:20px;right:20px;z-index:9998;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:#1a1a1a;border:1px solid #333;border-left:3px solid var(--accent);border-radius:8px;padding:12px 16px;max-width:360px;font-size:.82rem;color:var(--text);pointer-events:auto;cursor:pointer;animation:toastIn .3s ease;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+.toast:hover{border-color:var(--accent)}
+@keyframes toastIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.toast-dismiss{animation:toastOut .3s ease forwards}
+@keyframes toastOut{to{transform:translateX(100%);opacity:0}}
+
+/* FOOTER */
+footer{background:var(--bg-header);border-top:1px solid #222;padding:30px 20px;margin-top:40px}
+.footer-inner{max-width:1400px;margin:0 auto;text-align:center}
+
+/* CEASE & DESIST */
+.cd-modal-overlay{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .4s;pointer-events:none;padding:20px}
+.cd-modal-overlay.active{opacity:1;pointer-events:all}
+.cd-modal{position:relative;max-width:600px;width:100%;text-align:center;margin:auto}
+.cd-paper{background:#f5f0e8;color:#222;width:100%;padding:40px;text-align:left;font-family:'Courier New',monospace;font-size:.78rem;line-height:1.75;box-shadow:4px 8px 32px rgba(0,0,0,.7);border-radius:2px}
+.cd-paper h3{text-align:center;margin-bottom:16px;font-size:.95rem;text-transform:uppercase;letter-spacing:2px}
+.cd-paper p{margin-bottom:10px}
+.cd-paper .cd-redacted{background:#222;color:#222;padding:0 4px;border-radius:2px;user-select:none}
+.cd-close{position:absolute;top:8px;right:12px;color:#999;font-size:1.5rem;cursor:pointer;z-index:10;padding:8px}
+
+/* LAYOUT: main + sidebar */
+.main-layout{max-width:1400px;margin:0 auto;display:flex;gap:20px;padding:0 20px}
+.main-col{flex:1;min-width:0}
+.side-col{width:300px;flex-shrink:0}
+.side-card{background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:14px;margin-bottom:14px}
+.side-card-title{font-size:.9rem;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.side-card-title .icon{color:var(--accent)}
+.side-hot-item{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #222;cursor:pointer;transition:color .15s;font-size:.82rem}
+.side-hot-item:hover{color:var(--accent)}
+.side-hot-item:last-child{border-bottom:none}
+.side-hot-item .rank{font-weight:900;font-size:.75rem;min-width:20px;text-align:center}
+.side-hot-item .rank.top3{color:var(--accent)}
+.side-hot-item .rank.normal{color:var(--text-dim)}
+.side-hot-item .hot-tag{font-size:.6rem;padding:1px 5px;border-radius:6px;font-weight:700;margin-left:auto;flex-shrink:0}
+.side-hot-item .hot-tag.沸{background:#ff0000;color:#fff}
+.side-hot-item .hot-tag.热{background:var(--accent);color:#fff}
+.side-hot-item .hot-tag.新{background:var(--blue);color:#fff}
+.side-hot-item .hot-tag.爆{background:var(--gold);color:#000}
+
+.xuefeng-quote-rotating{font-size:.82rem;color:var(--text);line-height:1.5;min-height:60px;transition:opacity .3s}
+
+@media(max-width:900px){
+  .main-layout{flex-direction:column}.side-col{width:100%}
+  .vm-main{flex-direction:column}.vm-right{width:100%}
+  .search-wrap{margin:0 10px}
+  .video-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+  .gpa-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+}
+</style>
+</head>
+<body>
+
+<!-- AGE GATE -->
+<div id="age-gate">
+  <div class="age-warning">
+    <div class="icon">💀</div>
+    <h2>警告：本站内容可能引起不适</h2>
+    <p>本站包含大量<span class="highlight">期末周精神状态</span>的真实记录，涉及<span class="highlight">通宵、挂科、退学幻想、张雪峰语录</span>等敏感内容。<br><br>请确认你是一名<span class="highlight">正在经历期末周摧残的大学生</span>，或已做好心理准备。</p>
+    <div class="age-buttons">
+      <button class="btn-enter" onclick="enterSite()">我是大学生，让我进去</button>
+      <button class="btn-leave" onclick="leaveSite()">我是学霸，告辞</button>
+    </div>
+  </div>
+</div>
+
+<!-- CEASE & DESIST -->
+<div class="cd-modal-overlay" id="cd-modal">
+  <div class="cd-modal">
+    <span class="cd-close" onclick="closeCdModal()">&times;</span>
+    <div class="cd-paper">
+      <h3>⚠️ 正式警告函</h3>
+      <p><b>发件人：</b><span class="cd-redacted">教务处</span></p>
+      <p><b>收件人：</b>所有在期末周浏览本站的学生</p>
+      <p><b>日期：</b>考试周第3天</p>
+      <hr>
+      <p>经教务处巡查发现，大量学生在期末考试期间浏览本站而非复习。本站内容严重违反《大学生期末生存条例》第4条第2款：<i>"任何学生不得在考试周进行娱乐活动，包括但不限于刷视频、幻想退学、以及在凌晨3点搜索'挂科了怎么办'"</i>。</p>
+      <p>现责令所有学生立即关闭本站，回到图书馆/自习室/宿舍书桌前继续复习。违者将面临<span class="cd-redacted">挂科</span>的严重后果。</p>
+      <p>此致，敬礼。</p>
+      <p style="text-align:right;margin-top:20px"><b>—— 教务处 · 期末特别行动组</b></p>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <div class="logo" onclick="openCdModal()"><span class="挂">挂科</span><span class="科">Hub</span><span class="hub">.com</span></div>
+    <div class="search-wrap"><input type="text" id="search-input" placeholder="搜索：挂科、通宵、退学、张雪峰、绩点..." oninput="doSearch(this.value)"></div>
+    <div class="header-actions">
+      <button class="btn-upload" onclick="showToast('上传功能仅对绩点≤2.0的学生开放')">📤 投稿</button>
+      <div class="user-avatar" onclick="showToast('你的GPA不配拥有个人主页')">你</div>
+    </div>
+  </div>
+</header>
+
+<!-- TICKER -->
+<div class="live-ticker">
+  <div class="live-badge">📢 期末</div>
+  <div class="ticker-content" id="ticker"></div>
+</div>
+
+<!-- HOT SEARCH -->
+<div class="hot-search">
+  <div class="hot-search-title"><span class="icon">🔥</span> 实时热搜</div>
+  <div class="hot-list" id="hot-search-list"></div>
+</div>
+
+<!-- XUEFENG -->
+<div class="xuefeng-section">
+  <div class="xuefeng-banner" onclick="nextXuefengQuote()">
+    <div class="xuefeng-avatar">峰</div>
+    <div class="xuefeng-content">
+      <div class="xuefeng-name">张雪峰老师 · 期末特辑</div>
+      <div class="xuefeng-quote-rotating" id="xuefeng-quote"></div>
+    </div>
+    <div class="xuefeng-tag">点击换一条</div>
+  </div>
+</div>
+
+<!-- GPA REGIONS -->
+<div class="gpa-regions">
+  <div class="gpa-title"><span class="icon">🌍</span> 全球绩点崩溃对照表</div>
+  <div class="gpa-grid" id="gpa-grid"></div>
+</div>
+
+<!-- CATEGORIES -->
+<div class="categories" id="categories"></div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar" id="filter-bar"></div>
+
+<!-- SECTION HEADER -->
+<div class="section-header">
+  <div class="section-title"><span class="icon">🔥</span> 热门崩溃现场</div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="main-layout">
+  <div class="main-col">
+    <div class="video-grid" id="video-grid"></div>
+    <div class="load-more-wrap"><button class="btn-load-more" onclick="loadMore()">加载更多崩溃</button></div>
+    <div class="ad-banner" id="ad-banner"></div>
+    <div class="section-header"><div class="section-title"><span class="icon">⏰</span> 最新投稿</div></div>
+    <div class="video-grid" id="recent-grid"></div>
+  </div>
+  <div class="side-col">
+    <div class="side-card">
+      <div class="side-card-title"><span class="icon">📊</span> 今日崩溃排行榜</div>
+      <div id="side-hot-list"></div>
+    </div>
+    <div class="side-card">
+      <div class="side-card-title"><span class="icon">🎯</span> 张雪峰·期末金句</div>
+      <div id="xuefeng-side-quotes"></div>
+    </div>
+    <div class="side-card">
+      <div class="side-card-title"><span class="icon">📈</span> 实时数据</div>
+      <div style="font-size:.8rem;color:var(--text-dim);line-height:1.8" id="live-stats"></div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div style="font-size:1.3rem;font-weight:900;margin-bottom:12px"><span class="挂" style="color:var(--accent)">挂科</span><span style="color:var(--gold)">Hub</span></div>
+    <p style="color:#555;font-size:.8rem;margin-top:8px">© 2026 期末周大学生精神状态记录平台 · 本站内容纯属虚构，挂科后果自负</p>
+    <p style="color:#444;font-size:.7rem;margin-top:4px">Powered by 通宵 energy and 红牛 · 张雪峰语录仅供娱乐</p>
+  </div>
+</footer>
+
+<!-- VIDEO MODAL -->
+<div class="modal-overlay" id="video-modal">
+  <div class="vm-container">
+    <span class="vm-close" onclick="closeVideoModal()">&times;</span>
+    <div class="vm-main">
+      <div class="vm-left">
+        <div class="vm-player" id="vm-player" onclick="togglePlay()">
+          <canvas id="vm-canvas"></canvas>
+          <div class="vm-player-overlay" id="vm-overlay">▶</div>
+        </div>
+        <div class="vm-progress-wrap" onclick="seekProgress(event)"><div class="vm-progress" id="vm-progress"></div></div>
+        <div class="vm-controls">
+          <button class="vm-ctrl-btn" onclick="togglePlay()">⏯</button>
+          <span id="vm-time">00:00 / 00:00</span>
+          <button class="vm-ctrl-btn" onclick="changeSpeed()" style="margin-left:auto;font-size:.75rem;background:#222;padding:3px 8px;border-radius:4px" id="vm-speed">1x</button>
+          <button class="vm-ctrl-btn" onclick="toggleFullscreen()">⛶</button>
+        </div>
+        <div class="vm-title" id="vm-title"></div>
+        <div class="vm-stats">
+          <span class="vm-views" id="vm-views"></span>
+          <span class="vm-date" id="vm-date"></span>
+          <div class="vm-actions">
+            <button class="vm-action-btn" id="vm-like" onclick="likeVideo()">👍 0</button>
+            <button class="vm-action-btn" onclick="dislikeVideo()">👎 0</button>
+            <button class="vm-action-btn" onclick="shareVideo()">🔗 分享</button>
+            <button class="vm-action-btn" onclick="reportVideo()">🚨 举报</button>
+          </div>
+        </div>
+        <div class="vm-channel-bar">
+          <div class="vm-ch-avatar" id="vm-ch-avatar"></div>
+          <div class="vm-ch-info">
+            <div class="vm-ch-name" id="vm-ch-name"></div>
+            <div class="vm-ch-subs" id="vm-ch-subs"></div>
+          </div>
+          <button class="btn-subscribe" id="vm-sub" onclick="toggleSubscribe()">+ 关注</button>
+        </div>
+        <div class="vm-description">
+          <div class="vm-desc-text" id="vm-desc"></div>
+          <div class="vm-tags" id="vm-tags"></div>
+        </div>
+        <div class="vm-comments" id="vm-comments"></div>
+      </div>
+      <div class="vm-right">
+        <div class="vm-related-title">📎 相关崩溃</div>
+        <div id="vm-related"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const categories=["全部","通宵现场","挂科实录","精神状态","退学幻想","学霸碾压","室友关系","食堂吐槽","选课血泪","论文噩梦","考前迷信","求职焦虑","恋爱期末","家长拷问","补考重修"];
+
+const channels=["通宵战神_不sleep","GPA_2.0战士","退学幻想家","食堂测评bot","室友关系破裂者","学霸不想说话","选课难民互助","论文裁缝大师","考前转发锦鲤","心理咨询室预约","红牛代言人","图书馆钉子户","辅导员最怕的人","补考常客","恋爱脑期末"];
+
+const channelBios={
+"通宵战神_不sleep":"连续通宵记录保持者，7天只睡12小时。我的黑眼圈比你的绩点还高。红牛赞助商请联系我。",
+"GPA_2.0战士":"绩点精确到小数点后两位：2.00。不多不少，刚好及格。我的人生信条是：60分万岁，多一分浪费。",
+"退学幻想家":"每天幻想退学3次，搜索'退学后能干什么'5次。但我妈说不拿到毕业证就打断我的腿。所以我在。",
+"食堂测评bot":"客观评测学校食堂每一道菜。结论：所有菜都是同一个味道。今天的红烧肉有鸡肉味，鸡肉有鱼味。",
+"室友关系破裂者":"记录与室友的每一次矛盾。从空调温度到熄灯时间，从公共区域卫生到外卖味道。我们不是室友，是敌人。",
+"学霸不想说话":"绩点3.9，但我不想说话。你们在讨论挂科的时候我只能假装在玩手机。很累。",
+"选课难民互助":"选课系统崩了3次，教务处电话打不通，热门课全满。我现在上的是'捡漏学'专业。",
+"论文裁缝大师":"从10篇论文里各抄一段，改改顺序，换换说法，查重率8%。这不是学术不端，这是学术缝合。",
+"考前转发锦鲤":"考前必转锦鲤、杨超越、各种锦鲤。科学无法解释为什么我转了之后还是挂了。可能是心不诚。",
+"心理咨询室预约":"每次去心理咨询，咨询师都说'你这种情况很常见'。所以我的痛苦是批量生产的？",
+"红牛代言人":"本学期喝了87罐红牛，空罐堆起来比我高。我的血液里流淌的不是血，是咖啡因。",
+"图书馆钉子户":"早上7点占座，晚上10点闭馆才走。我的座位旁边长出了蘑菇。图书馆阿姨已经认识我了。",
+"辅导员最怕的人":"每次找辅导员都是请假+挂科+心理问题三连击。辅导员看到我的消息已读不回。",
+"补考常客":"补考经验比考试经验还丰富。我已经和补考教室的保安大爷成了朋友。",
+"恋爱脑期末":"期末周分手了三次又复合了两次。我现在同时复习高数和处理感情问题，CPU过载了。"
+};
+
+const videos=[
+{title:"凌晨3点的图书馆：我与高数的最后一战",cat:"通宵现场",dur:"02:47:33",quality:"真实",views:"89.2万",premium:false,tags:["通宵","高数","图书馆","期末"]},
+{title:"查分现场：当我看到绩点是1.8的那一刻",cat:"挂科实录",dur:"00:03:22",quality:"4K崩溃",views:"156万",premium:false,tags:["查分","绩点","挂科","崩溃"]},
+{title:"【完整版】期末周精神状态变化记录 Day1-Day14",cat:"精神状态",dur:"14:20:03",quality:"真实",views:"203万",premium:true,tags:["精神状态","期末周","记录","崩溃"]},
+{title:"退学申请书模板分享（附妈妈打断腿的风险评估）",cat:"退学幻想",dur:"00:15:47",quality:"高清",views:"67.8万",premium:false,tags:["退学","模板","幻想","妈妈"]},
+{title:"高数老师划重点时说了38个'这个不考' 然后整本书都划了",cat:"学霸碾压",dur:"00:08:33",quality:"真实",views:"312万",premium:false,tags:["高数","划重点","老师","期末"]},
+{title:"室友凌晨2点打游戏开麦：我的血压变化曲线",cat:"室友关系",dur:"01:23:45",quality:"血压监测",views:"98.4万",premium:false,tags:["室友","打游戏","凌晨","血压"]},
+{title:"食堂阿姨说'多给你打点'然后手抖了一下：慢放分析",cat:"食堂吐槽",dur:"00:01:22",quality:"4K慢放",views:"245万",premium:false,tags:["食堂","阿姨","手抖","慢放"]},
+{title:"选课系统崩溃全过程录屏（含我的哭声）",cat:"选课血泪",dur:"00:45:12",quality:"屏幕录制",views:"134万",premium:false,tags:["选课","系统崩溃","录屏","哭声"]},
+{title:"论文查重从89%降到8%的魔法操作（学术缝合术）",cat:"论文噩梦",dur:"00:22:18",quality:"教程",views:"187万",premium:true,tags:["论文","查重","降重","魔法"]},
+{title:"考前转发了47条锦鲤结果还是挂了：信仰危机",cat:"考前迷信",dur:"00:05:44",quality:"真实",views:"76.3万",premium:false,tags:["锦鲤","挂科","迷信","信仰"]},
+{title:"面试官问我绩点多少：我的沉默震耳欲聋",cat:"求职焦虑",dur:"00:04:18",quality:"真实",views:"145万",premium:false,tags:["面试","绩点","沉默","求职"]},
+{title:"期末周分手vlog：高数和爱情同时失去",cat:"恋爱期末",dur:"00:18:33",quality:"催泪",views:"88.9万",premium:false,tags:["分手","期末","高数","催泪"]},
+{title:"妈妈打电话问考得怎么样时我的演技巅峰",cat:"家长拷问",dur:"00:06:55",quality:"真实",views:"198万",premium:false,tags:["妈妈","电话","演技","期末"]},
+{title:"补考教室的保安大爷已经认识我了：年度总结",cat:"补考重修",dur:"00:12:44",quality:"真实",views:"112万",premium:true,tags:["补考","保安","大爷","年度"]},
+{title:"8小时不间断：我和线性代数的殊死搏斗",cat:"通宵现场",dur:"08:00:00",quality:"真实",views:"56.7万",premium:true,tags:["线性代数","通宵","8小时","搏斗"]},
+{title:"【实录】出考场那一刻全班的沉默",cat:"挂科实录",dur:"00:02:11",quality:"真实",views:"267万",premium:false,tags:["出考场","沉默","全班","实录"]},
+{title:"当我发现这门课有补考的时候：情绪五阶段",cat:"精神状态",dur:"00:08:22",quality:"高清",views:"143万",premium:false,tags:["补考","五阶段","情绪","发现"]},
+{title:"退学后去送外卖的第30天：比写论文快乐",cat:"退学幻想",dur:"00:25:33",quality:"真实",views:"78.1万",premium:true,tags:["退学","外卖","快乐","论文"]},
+{title:"学霸室友考前一晚才开始复习然后考了95分：我的仇恨",cat:"学霸碾压",dur:"00:11:22",quality:"真实",views:"234万",premium:false,tags:["学霸","室友","95分","仇恨"]},
+{title:"室友用了我的洗发水第47天：证据收集全记录",cat:"室友关系",dur:"00:33:44",quality:"4K取证",views:"167万",premium:false,tags:["室友","洗发水","证据","记录"]},
+{title:"食堂新菜品'西红柿炒月饼'试吃测评",cat:"食堂吐槽",dur:"00:04:55",quality:"4K",views:"356万",premium:false,tags:["食堂","西红柿","月饼","测评"]},
+{title:"选到'死亡周二'课表的我：早上8点连上4节",cat:"选课血泪",dur:"00:07:18",quality:"高清",views:"89.4万",premium:false,tags:["选课","死亡周二","8点","课表"]},
+{title:"论文ddl前3小时的写作速度：每分钟200字（含错别字）",cat:"论文噩梦",dur:"03:00:00",quality:"屏幕录制",views:"201万",premium:true,tags:["论文","ddl","速度","3小时"]},
+{title:"考前必做仪式：拜孔子、转锦鲤、吃满分早餐",cat:"考前迷信",dur:"00:09:33",quality:"高清",views:"124万",premium:false,tags:["考前","仪式","孔子","迷信"]},
+{title:"HR说'我们回去等通知'已经等了3个月了",cat:"求职焦虑",dur:"00:03:44",quality:"真实",views:"178万",premium:false,tags:["HR","等通知","3个月","焦虑"]},
+{title:"期末周和对象吵架的原因：ta复习的时候没回我消息",cat:"恋爱期末",dur:"00:14:22",quality:"真实",views:"95.6万",premium:false,tags:["吵架","期末","消息","对象"]},
+{title:"爸爸说'你看看别人家的孩子'然后我打开了成绩单",cat:"家长拷问",dur:"00:05:33",quality:"真实",views:"289万",premium:false,tags:["爸爸","别人家","成绩单","拷问"]},
+{title:"重修课上遇到了上学期的老师：尴尬程度MAX",cat:"补考重修",dur:"00:06:18",quality:"真实",views:"145万",premium:false,tags:["重修","老师","尴尬","上学期"]},
+{title:"凌晨4点宿舍楼的灯光分布：谁还在学？",cat:"通宵现场",dur:"00:02:44",quality:"航拍",views:"178万",premium:false,tags:["凌晨4点","宿舍","灯光","通宵"]},
+{title:"【ASMR】翻书声+写字声+叹气声：期末自习室白噪音",cat:"精神状态",dur:"10:00:00",quality:"ASMR",views:"67.8万",premium:false,tags:["ASMR","自习室","白噪音","期末"]},
+{title:"张雪峰看了我的专业后沉默了30秒",cat:"求职焦虑",dur:"00:08:33",quality:"真实",views:"423万",premium:false,tags:["张雪峰","专业","沉默","选专业"]},
+{title:"张雪峰说'你这个专业出来能干啥'时我的表情管理",cat:"求职焦虑",dur:"00:05:12",quality:"真实",views:"367万",premium:false,tags:["张雪峰","专业","表情","就业"]},
+{title:"张雪峰连线家长：'您孩子学这个您睡得着觉吗'",cat:"家长拷问",dur:"00:12:44",quality:"真实",views:"512万",premium:false,tags:["张雪峰","家长","连线","睡眠"]},
+];
+
+// ============================================================
+// COMMENTS - 80+ unique entries
+// ============================================================
+const commentTexts=[
+// 情感共鸣类
+"我就是视频里的那个人，别问了，已经挂了",
+"看到这个视频我的PTSD犯了",
+"这不是视频，这是我的自传",
+"我在这个视频里看到了自己的影子",
+"建议把'真实'标签换成'监控录像'",
+"这不是段子，这是纪录片",
+"我愿称之为年度最佳纪录片",
+"建议加入新生入学教育必看清单",
+"我室友问我为什么在哭，我说在看教学视频",
+"妈妈问我为什么跪着看视频",
+"笑完之后更难过了，谢谢",
+"看完之后更不想复习了，谢谢你",
+"这个视频治好了我的期末焦虑（并没有）",
+"这不是搞笑视频，这是求助信号",
+// 吐槽类
+"笑死，我室友就是这样的",
+"建议学校心理咨询室循环播放这个",
+"辅导员转发到年级群了，我社死了",
+"食堂阿姨看了都沉默了",
+"评论区比我论文还精彩",
+"这个视频的时长比我复习的时间还长",
+"建议挂科Hub上市，我买股票",
+"看完这个视频我决定今晚通宵（复习）",
+"已截图发到班级群，现在全班都在哭",
+"转发这个视频你的期末全过（心诚则灵）",
+// GPA相关
+"我的绩点和这个视频的点赞数一样低",
+"这就是我不敢打开教务系统的原因",
+"看到别人2.0我都羡慕，我1.6",
+"绩点3.0以上的请不要在评论区发言",
+"教务系统：您本次查询为第47次",
+"我的绩点就像这个视频的播放量——一直在涨但没什么用",
+// 通宵相关
+"凌晨3点刷到这个，说明我还没睡",
+"我现在就是视频里的状态，手机亮度调到最低在被窝里看",
+"通宵到第3天了，我已经能看到课本在发光了",
+"图书馆阿姨说你又来了，我说阿姨你也在",
+"我连续通宵的能力已经超过了我连续学习的能力",
+// 红牛/咖啡相关
+"红牛喝了6罐了，手在抖但眼睛还是睁不开",
+"咖啡因已经对我免疫了，我现在需要的是肾上腺素",
+"我体内的红牛浓度已经超过了血液浓度",
+"建议红牛出一个期末限定款，容量翻倍",
+// 论文相关
+"论文查重从89%降到8%，我的学术诚信也从100%降到了8%",
+"ddl前3小时的我：每分钟200字，每10分钟一个错别字",
+"论文导师说'写得不错'，我以为是夸我，结果是说格式不错",
+"我的论文参考文献比正文还长",
+"查重系统比我的导师还了解我的论文",
+// 选课相关
+"选课系统崩了的时候我的心态也崩了",
+"我现在上的是'捡漏学'辅修专业",
+"选到的课和我想选的课完全是两个专业",
+"教务处电话我打了48个，接通了0个",
+// 室友相关
+"室友凌晨2点开麦打游戏，我的血压比他的段位还高",
+"室友用了我一学期的洗发水，我以为是闹鬼",
+"室友的闹钟从6点响到8点，他一个都没听到",
+"我和室友的矛盾已经从空调温度升级到了存在意义",
+"室友打呼噜的声音比我翻书的声音还大",
+// 恋爱相关
+"期末周分手了，高数和爱情同时失去",
+"ta说'你先复习吧'，然后我们就再也没联系过",
+"我在图书馆复习，ta在图书馆和别人一起复习",
+"恋爱和绩点只能选一个，我两个都没选到",
+// 求职相关
+"面试官问绩点的时候我的沉默比我的回答更有说服力",
+"HR说'我们回去等通知'，这句话的可信度和我的绩点一样低",
+"简历上写'精通Office'，其实只会Word和开机关机",
+"张雪峰看到我的专业估计会直接挂电话",
+// 张雪峰相关
+"张雪峰老师请直接报我身份证号吧",
+"张雪峰说'你这个专业出来能干啥'的时候，我沉默了",
+"我专业的就业前景和我的绩点一样——看不到希望",
+"张雪峰连线了我们学校的家长，现在全专业都在转专业",
+"如果张雪峰知道我学的是什么专业，他可能不会让我活着连线",
+// 补考相关
+"补考教室的保安大爷比我的导师还关心我",
+"我已经补考到和监考老师互相点头致意了",
+"重修课上遇到上学期的老师，我们相视一笑",
+"补考通知比期末通知来得还准时",
+// 自嘲类
+"60分万岁，59分犯罪，61分浪费",
+"我的学习态度就像薛定谔的猫——在学和不学之间",
+"我最大的成就就是从没被抓到过翘课",
+"大学四年最大的收获：学会了在最后一周学完一学期的内容",
+"我不是在学习，我是在和时间赛跑",
+"我的人生就像这门课——60分飘过",
+// 迷信相关
+"转发了47条锦鲤，孔子拜了3次，吃了满分早餐——还是挂了",
+"考前仪式做了全套，唯独没有复习",
+"我在自习室放了幸运物，结果被保洁阿姨收走了",
+"星座运势说我这周考试运极佳，看来星座也会骗人",
+// 食堂相关
+"食堂阿姨的手抖幅度和我的绩点波动一样大",
+"今天的红烧肉有鸡肉味，鸡肉有鱼味，鱼有塑料味",
+"食堂新菜：西红柿炒月饼，我尝了一口，哭了",
+"我在食堂吃出了蛋白质——是虫子",
+// 万能回复
+"你说出了全班的心声",
+"+1，我也是这样的",
+"真实到我流泪了",
+"建议纳入教科书",
+"这不是评论，这是证词",
+"已截图，这就是证据",
+"我需要心理咨询",
+"建议学校开设'挂科心理学'课程",
+"看完这个我决定今晚通宵复习（大概率不会）",
+"这个评论区比我的论文查重报告还真实",
+];
+
+const commentAuthors=["绩点1.9勇士","通宵战士_小李","退学未遂者","食堂受害者A","室友仇恨者_匿名","不想考试的咸鱼","论文缝合怪","选课失败者_001","红牛重度依赖","图书馆常驻人口","补考专业户","恋爱脑期末版","转发锦鲤失败者","GPA_0.0传奇","辅导员的噩梦","张雪峰的反面教材","高数受害者联盟","60分战士","通宵第5天","食堂测评专家","室友打呼噜受害者","论文ddl战士","选课系统崩溃见证者","面试沉默大师","补考教室VIP","红牛血液型","图书馆占座王","退学幻想家_小王","绩点考古学家","恋爱脑晚期"];
+
+const replyTexts=[
+"真实到我流泪了","建议纳入教科书","这不是评论，这是证词","你说出了全班的心声","+1，我也是这样的","已截图发到班级群","笑完之后更难过了","这就是大学生活吗","我需要心理咨询","建议学校开设'挂科心理学'课程","你的评论比我论文还精彩","这个回复应该被写进教科书","说得太对了，已转发","我截图了，这就是呈堂证供","你是不是在我宿舍装了摄像头",
+];
+
+// ============================================================
+// HOT SEARCH
+// ============================================================
+const hotSearchItems=[
+{text:"高数期末挂科率突破60%",tag:"沸"},
+{text:"张雪峰说千万别报这个专业",tag:"沸"},
+{text:"选课系统又崩了",tag:"热"},
+{text:"凌晨3点图书馆爆满",tag:"热"},
+{text:"食堂西红柿炒月饼",tag:"热"},
+{text:"绩点2.0以下自救指南",tag:"热"},
+{text:"室友凌晨打游戏开麦",tag:"新"},
+{text:"论文查重率89%",tag:"新"},
+{text:"补考教室保安大爷",tag:"新"},
+{text:"红牛期末特惠买10送2",tag:"荐"},
+{text:"张雪峰连线本校家长",tag:"沸"},
+{text:"退学申请书模板",tag:"热"},
+{text:"考前转发锦鲤有用吗",tag:"荐"},
+{text:"面试官问绩点怎么答",tag:"新"},
+{text:"期末周分手高峰期",tag:"热"},
+{text:"图书馆占座大战",tag:"热"},
+{text:"辅导员已读不回",tag:"新"},
+{text:"重修遇到上学期老师",tag:"新"},
+{text:"妈妈问成绩怎么编",tag:"热"},
+{text:"咖啡因免疫了怎么办",tag:"荐"},
+];
+
+// ============================================================
+// ZHANG XUEFENG QUOTES
+// ============================================================
+const xuefengQuotes=[
+"你学这个专业，你妈知道吗？你妈睡得着觉吗？",
+"你绩点多少？1.8？那你大学四年干什么去了？睡觉吗？",
+"你这个专业出来能干啥？你告诉我能干啥？",
+"同学们，选专业一定要看就业！不要凭兴趣！兴趣能当饭吃吗？",
+"你高考多少分？能上什么学校？心里没点数吗？",
+"你爸妈供你上大学，你绩点2.0，你对得起谁？",
+"你学哲学？你毕业打算干什么？哲学家吗？哲学家不用吃饭吗？",
+"你考研？你先看看你绩点够不够报名吧",
+"你不想学了？那你当初为什么要报这个专业？",
+"你这个专业，我跟你说，出来就是失业。不是可能，是一定。",
+"你跟我说你喜欢这个专业？喜欢能交房租吗？",
+"你现在不好好学，以后简历上写什么？'擅长通宵'吗？",
+"你绩点3.5以上再跟我谈理想，3.5以下先谈生存",
+"你看看人家计算机的，再看看你，你不焦虑吗？",
+"你妈给你打电话问成绩，你编了个4.0？你胆子真大",
+"你跟我说你不想考研也不想就业？那你来上大学干嘛？旅游吗？",
+"你学的这个专业，全国一年招8000人，岗位只有200个，你算算概率",
+"你说你想gap year？你家里有矿吗？",
+"你绩点1.6你还好意思刷视频？赶紧去复习！",
+"你这个专业，我给你指条明路：考公。别的路你走不了。",
+];
+
+// ============================================================
+// GPA REGIONS
+// ============================================================
+const gpaRegions=[
+{flag:"🇨🇳",name:"中国·地狱模式",system:"4.0制（但没人真的到4.0）",tags:[{t:"3.5+",l:"神仙",c:"good"},{t:"3.0-3.5",l:"正常人",c:"mid"},{t:"2.0-3.0",l:"及格战士",c:"bad"},{t:"<2.0",l:"退学边缘",c:"dead"}],quote:"张雪峰：你绩点多少？你：……张雪峰：行了不用说了",quota:"挂科率：别问，问就是60%"},
+
+{flag:"🇺🇸",name:"美国·GPA通胀",system:"4.0制（但A-和A差0.3，B+和B差0.3）",tags:[{t:"3.7+",l:"Dean's List",c:"good"},{t:"3.3-3.7",l:"还行",c:"mid"},{t:"2.7-3.3",l:"在努力",c:"bad"},{t:"<2.7",l:"Probation",c:"dead"}],quote:"教授：这门课平均GPA是3.5。中国留学生：？？？",quota:"GPA通胀率：每年+0.1"},
+
+{flag:"🇬🇧",name:"英国·一等学位焦虑",system:"百分制→等级制（First/2:1/2:2/Third）",tags:[{t:"70%+",l:"First",c:"good"},{t:"60-70%",l:"2:1",c:"mid"},{t:"50-60%",l:"2:2",c:"bad"},{t:"<50%",l:"Third",c:"dead"}],quote:"英国人：70分就是First了！中国留学生：我高考70分连专科都上不了",quota:"First比例：看学校，IC约35%"},
+
+{flag:"🇯🇵",name:"日本·GPA迷之算法",system:"4.0制（但每所学校算法不一样）",tags:[{t:"3.5+",l:"優秀",c:"good"},{t:"3.0-3.5",l:"良好",c:"mid"},{t:"2.0-3.0",l:"可",c:"bad"},{t:"<2.0",l:"不可",c:"dead"}],quote:"日本教授给分标准：S/A/B/C/D，但A的比例只有5%",quota:"留级率：约10%（吓人）"},
+
+{flag:"🇰🇷",name:"韩国·相对评价地狱",system:"4.5制（但强制正态分布）",tags:[{t:"4.0+",l:"과탑(学科第一)",c:"good"},{t:"3.5-4.0",l:"优秀",c:"mid"},{t:"2.5-3.5",l:"一般",c:"bad"},{t:"<2.5",l:"警告",c:"dead"}],quote:"韩国教授：全班30人，A只能给3个。剩下27个：？？？",quota:"相对评价比例：约60%课程强制分布"},
+
+{flag:"🇩🇪",name:"德国·1.0是神",system:"1.0-5.0制（1.0最好，5.0最差）",tags:[{t:"1.0-1.5",l:"sehr gut",c:"good"},{t:"1.5-2.5",l:"gut",c:"mid"},{t:"2.5-3.5",l:"befriedigend",c:"bad"},{t:">4.0",l:"nicht bestanden",c:"dead"}],quote:"德国人：我1.3。中国人：好低啊。德国人：这是全班第一",quota:"平均毕业率：约50%（没有补考）"},
+
+{flag:"🇦🇺",name:"澳洲·HD or nothing",system:"百分制→等级制（HD/D/C/P/F）",tags:[{t:"85%+",l:"HD",c:"good"},{t:"75-85%",l:"Distinction",c:"mid"},{t:"65-75%",l:"Credit",c:"bad"},{t:"<50%",l:"Fail",c:"dead"}],quote:"澳洲教授：这门课挂科率只有30%。中国留学生：只有？？",quota:"HD比例：约10-15%"},
+
+{flag:"🇫🇷",name:"法国·20分制的绝望",system:"20分制（但10分就及格，16分算优秀）",tags:[{t:"16+/20",l:"Très Bien",c:"good"},{t:"14-16",l:"Bien",c:"mid"},{t:"10-14",l:"Passable",c:"bad"},{t:"<10",l:"Insuffisant",c:"dead"}],quote:"法国教授：12分已经很不错了。中国留学生：我高考150满分考140都不满意",quota:"平均分：约11/20（正常）"},
+
+{flag:"🇨🇦",name:"加拿大·GPA+实习焦虑",system:"4.0制（但co-op比GPA重要）",tags:[{t:"3.7+",l:"Dean's List",c:"good"},{t:"3.0-3.7",l:"Good",c:"mid"},{t:"2.0-3.0",l:"Pass",c:"bad"},{t:"<2.0",l:"Academic Probation",c:"dead"}],quote:"加拿大同学：我GPA 2.8但我有4段实习。你：我GPA 3.8但我没有实习。HR：要那个2.8的",quota:"co-op竞争比：约5:1"},
+
+{flag:"🇸🇬",name:"新加坡·卷王之王",system:"5.0制/CAP制（NUS/NTU）",tags:[{t:"4.5+",l:"First Class",c:"good"},{t:"4.0-4.5",l:"Second Upper",c:"mid"},{t:"3.5-4.0",l:"Second Lower",c:"bad"},{t:"<3.5",l:"Third Class",c:"dead"}],quote:"NUS教授：Curve已经很松了，只有30%的人拿不到B以上。剩下30%：？？",quota:"压力指数：全球Top 3"},
+];
+
+// ============================================================
+// MISC DATA
+// ============================================================
+const toastMessages=[
+"📢 教务处通知：成绩已出，请自行查询（然后哭）",
+"⏰ 距离下一场考试还有：你不想知道的时间",
+"☕ 你的红牛消耗量已超过全校99%的学生",
+"📚 你已经连续学习了3小时，奖励自己再刷一个视频吧",
+"💀 你的绩点已被室友超越",
+"🔔 辅导员给你发了消息（别点开）",
+"📝 你有1篇论文未提交（ddl：明天早上8点）",
+"🛏️ 你已经36小时没睡觉了，建议立刻上床（然后失眠）",
+"📱 你今天解锁手机247次，其中246次是在查成绩",
+"🎓 距离毕业还有：看你能不能撑过去",
+"🚨 你的室友正在学习，你还在刷视频",
+"💡 提示：把手机关了去复习，什么？你不会关的",
+"🎤 张雪峰老师刚刚又怼了一个专业的学生",
+"📊 全校平均绩点已更新：2.3（你拖后腿了吗）",
+];
+
+const adBanners=[
+{bg:"linear-gradient(135deg,#1a0500,#2a1000)",title:"🎓 挂科保险：挂一科赔1000",desc:"覆盖全校所有科目，挂科即赔，无需审核。已有3289人投保。",cta:"立即投保",color:"#ffd700"},
+{bg:"linear-gradient(135deg,#001a0a,#002a15)",title:"☕ 红牛期末特惠：买10送2",desc:"期末周专属优惠，一箱红牛=一个学期的战斗力。现在下单送眼罩。",cta:"立即下单",color:"#00ff88"},
+{bg:"linear-gradient(135deg,#0a001a,#15002a)",title:"🧠 记忆力提升训练营（无效退款）",desc:"7天背完整本书，方法来自某不愿透露姓名的学霸。退款？不存在的。",cta:"报名",color:"#cc88ff"},
+{bg:"linear-gradient(135deg,#1a1a00,#2a2a00)",title:"📝 论文代写（不是）论文辅导",desc:"专业团队提供'学术指导'，查重率保证低于5%。绝对不是代写。",cta:"咨询",color:"#ffff00"},
+{bg:"linear-gradient(135deg,#1a000a,#2a0015)",title:"🧘 校园心理咨询：期末周加急预约",desc:"排队人数：247人。预计等待时间：考完试之后。现在预约送减压玩具。",cta:"预约",color:"#ff3388"},
+{bg:"linear-gradient(135deg,#0a1a1a,#0a2a2a)",title:"🎤 张雪峰·专业选择1v1咨询",desc:"限时特惠：998元/次。帮你避开所有天坑专业。已有8743人排队。",cta:"预约咨询",color:"#00d4aa"},
+];
+
+const tickerItems=[
+"<span>教务处</span> 刚刚发布了期末考试安排变更通知（又改了）",
+"<span>图书馆</span> 今日占座率已达187%，走廊已满",
+"<span>BREAKING:</span> 高数期末考试难度创历史新高，考场内传出哭声",
+"<span>食堂</span> 今日新增菜品：'随便炒'（食材随机）",
+"<span>ALERT:</span> 宿舍楼凌晨3点灯光率已达78%",
+"<span>选课系统</span> 再次崩溃，教务处表示'已在处理'",
+"<span>心理咨询室</span> 今日预约已满，请明天再来（明天也满）",
+"<span>统计：</span> 本学期全校红牛消耗量突破10万罐",
+"<span>WARNING:</span> 检测到大量学生在搜索'挂科了怎么办'",
+"<span>辅导员</span> 在年级群发送了'大家加油'（已读率12%）",
+"<span>校园网</span> 凌晨使用峰值再创新高，99%流量来自教务系统",
+"<span>最新：</span> 有人在自习室睡着了，被保安叫醒发现是教授",
+"<span>张雪峰</span> 今日连线我校3位家长，全部当场沉默",
+"<span>数据：</span> 今日教务系统查询量突破10万次，80%是查绩点",
+];
+
+const sortOptions=["最热门","最新","最多点赞","最崩溃"];
+
+// ============================================================
+// STATE
+// ============================================================
+let currentCategory="全部";
+let currentSort="最热门";
+let searchQuery="";
+let hotPage=0;
+let vmPlaying=false;
+let vmAnimId=null;
+let vmProgress=0;
+let vmSpeed=1;
+let vmCurrentVideo=null;
+let vmLikes=0;
+let xuefengIdx=0;
+let viewHistory=JSON.parse(localStorage.getItem('gk_history')||'[]');
+
+// ============================================================
+// UTILS
+// ============================================================
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function getChannel(seed){return channels[Math.floor(mulberry32(seed+42)()*channels.length)]}
+function getRating(seed){return 60+Math.floor(mulberry32(seed+99)()*38)}
+function getAgo(seed){return Math.floor(mulberry32(seed+7)()*23+1)+'小时前'}
+function getAvatarColor(name){let h=0;for(let i=0;i<name.length;i++)h=name.charCodeAt(i)+((h<<5)-h);const c=['#ff6b6b','#ffd700','#00d4aa','#a29bfe','#fd79a8','#6c5ce7','#e17055','#00b894','#0984e3','#fdcb6e'];return c[Math.abs(h)%c.length]}
+
+// ============================================================
+// THUMBNAIL
+// ============================================================
+const palettes=[['#1a0a2e','#16213e','#0f3460','#533483','#e94560'],['#2d132c','#801336','#c72c41','#ee4540','#ee4540'],['#0b0c10','#1f2833','#45a29e','#66fcf1','#c5c6c7'],['#1b262c','#0f4c75','#3282b8','#bbe1fa','#bbe1fa'],['#2c003e','#512b58','#8174a0','#a5d8ff','#d4a5ff']];
+
+function renderThumbnail(canvas,seed){
+  const ctx=canvas.getContext('2d');const w=canvas.width=320;const h=canvas.height=180;
+  const rng=mulberry32(seed);const palette=palettes[Math.floor(rng()*palettes.length)];
+  const grad=ctx.createLinearGradient(0,0,w,h);grad.addColorStop(0,palette[0]);grad.addColorStop(1,palette[1]);ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+  for(let i=0;i<8;i++){ctx.fillStyle=palette[Math.floor(rng()*palette.length)];ctx.globalAlpha=.15+rng()*.2;const x=rng()*w;const y=rng()*h;const s=20+rng()*80;if(rng()>.5){ctx.fillRect(x,y,s,s*.6)}else{ctx.beginPath();ctx.arc(x,y,s/2,0,Math.PI*2);ctx.fill()}}ctx.globalAlpha=1;
+  if(rng()>.4){const texts=['💀','😭','📚','☕','🔥','GPA: 1.8','DDL','挂了','60分','红牛x10','张雪峰说：'];ctx.font='bold 22px Noto Sans SC,sans-serif';ctx.fillStyle='rgba(255,255,255,0.3)';ctx.textAlign='center';ctx.fillText(texts[Math.floor(rng()*texts.length)],w/2,h/2+8);ctx.textAlign='left'}
+  for(let y=0;y<h;y+=3){ctx.fillStyle='rgba(0,0,0,0.08)';ctx.fillRect(0,y,w,1)}
+}
+
+// ============================================================
+// RENDER FUNCTIONS
+// ============================================================
+function renderTicker(){document.getElementById('ticker').innerHTML=[...tickerItems,...tickerItems].map(t=>`<span>${t}</span>`).join('')}
+
+function renderHotSearch(){
+  const el=document.getElementById('hot-search-list');
+  el.innerHTML=hotSearchItems.map((item,i)=>`<div class="hot-item" onclick="doSearch('${item.text}')"><span class="rank ${i<3?'top3':'normal'}">${i+1}</span>${item.text}<span class="tag ${item.tag}">${item.tag}</span></div>`).join('');
+}
+
+function renderSideHotList(){
+  const el=document.getElementById('side-hot-list');
+  const sorted=[...videos].sort((a,b)=>parseFloat(b.views)-parseFloat(a.views)).slice(0,10);
+  el.innerHTML=sorted.map((v,i)=>{
+    const tags=['沸','热','新','爆'];
+    const tag=i<2?tags[0]:i<4?tags[1]:i<7?tags[2]:tags[3];
+    return `<div class="side-hot-item" onclick="openVideo(${videos.indexOf(v)})"><span class="rank ${i<3?'top3':'normal'}">${i+1}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${v.title}</span><span class="hot-tag ${tag}">${tag}</span></div>`;
+  }).join('');
+}
+
+function renderXuefeng(){
+  document.getElementById('xuefeng-quote').textContent='"'+xuefengQuotes[xuefengIdx%xuefengQuotes.length]+'"';
+}
+
+function nextXuefengQuote(){
+  xuefengIdx++;
+  renderXuefeng();
+  showToast('张雪峰老师已切换语录');
+}
+
+function renderXuefengSide(){
+  const el=document.getElementById('xuefeng-side-quotes');
+  const rng=mulberry32(Date.now()%1000);
+  const picked=[];
+  while(picked.length<5){const q=xuefengQuotes[Math.floor(rng()*xuefengQuotes.length)];if(!picked.includes(q))picked.push(q)}
+  el.innerHTML=picked.map(q=>`<div style="padding:8px 0;border-bottom:1px solid #222;font-size:.8rem;color:var(--text-dim);line-height:1.5;font-style:italic">"${q}"</div>`).join('');
+}
+
+function renderGPARegions(){
+  const el=document.getElementById('gpa-grid');
+  el.innerHTML=gpaRegions.map(r=>`<div class="gpa-card"><div class="flag">${r.flag}</div><div class="region-name">${r.name}</div><div class="gpa-system">${r.system}</div><div class="gpa-range">${r.tags.map(t=>`<span class="gpa-tag ${t.c}">${t.t} ${t.l}</span>`).join('')}</div><div class="quota">${r.quota}</div><div class="quote">"${r.quote}"</div></div>`).join('');
+}
+
+function renderLiveStats(){
+  const el=document.getElementById('live-stats');
+  const now=new Date();
+  const hour=now.getHours();
+  const online=Math.floor(hour>=22||hour<6?Math.random()*3000+5000:Math.random()*1000+500);
+  const searching=Math.floor(online*0.7);
+  el.innerHTML=`
+    <div>🟢 当前在线：${online.toLocaleString()} 人</div>
+    <div>🔍 正在查成绩：${searching} 人</div>
+    <div>☕ 红牛今日消耗：${Math.floor(Math.random()*500+800)} 罐</div>
+    <div>😭 今日崩溃次数：${Math.floor(Math.random()*5000+10000)} 次</div>
+    <div>📊 全校平均绩点：2.${Math.floor(Math.random()*5+1)}</div>
+    <div>💀 今日挂科人数：${Math.floor(Math.random()*200+100)} 人</div>
+    <div>🎤 张雪峰今日连线：${Math.floor(Math.random()*10+3)} 场</div>
+    <div>📚 图书馆占座率：${Math.floor(Math.random()*20+160)}%</div>
+  `;
+}
+
+function renderCategories(){document.getElementById('categories').innerHTML=categories.map(c=>`<div class="cat-pill ${c===currentCategory?'active':''}" onclick="selectCategory('${c}')">${c}</div>`).join('')}
+
+function renderFilterBar(){
+  const el=document.getElementById('filter-bar');
+  let html='<div class="filter-group"><label>排序</label>'+sortOptions.map(s=>`<button class="filter-btn ${s===currentSort?'active':''}" onclick="setSort('${s}')">${s}</button>`).join('')+'</div>';
+  html+=`<span class="result-count">共 ${getFilteredVideos().length} 个崩溃现场</span>`;
+  el.innerHTML=html;
+}
+
+function getFilteredVideos(){
+  let list=[...videos];
+  if(currentCategory!=="全部")list=list.filter(v=>v.cat===currentCategory);
+  if(searchQuery){const q=searchQuery.toLowerCase();list=list.filter(v=>v.title.toLowerCase().includes(q)||v.cat.toLowerCase().includes(q)||v.tags.some(t=>t.includes(q)))}
+  return list;
+}
+
+function renderVideoCard(v,idx){const ch=getChannel(idx);const rating=getRating(idx);const ago=getAgo(idx);return `<div class="video-card" onclick="openVideo(${idx})"><div class="thumbnail"><canvas data-seed="${idx}"></canvas><span class="duration">${v.dur}</span><span class="quality-badge">${v.quality}</span>${v.premium?'<span class="premium-icon">VIP</span>':''}</div><div class="video-info"><div class="video-title">${v.title}</div><div class="video-meta"><span class="channel">${ch}</span><span class="dot">•</span><span>${v.views}次崩溃</span><span class="dot">•</span><span>${ago}</span></div><div class="rating-bar"><div class="fill" style="width:${rating}%"></div></div></div></div>`}
+
+function renderVideoGrid(){
+  const filtered=getFilteredVideos();const grid=document.getElementById('video-grid');
+  const page=filtered.slice(0,(hotPage+1)*12);
+  grid.innerHTML=page.map((v,i)=>renderVideoCard(v,videos.indexOf(v))).join('');
+  grid.querySelectorAll('canvas').forEach(c=>renderThumbnail(c,parseInt(c.dataset.seed)));
+}
+
+function renderRecentGrid(){
+  const grid=document.getElementById('recent-grid');const recent=[...videos].reverse().slice(0,6);
+  grid.innerHTML=recent.map((v,i)=>renderVideoCard(v,videos.indexOf(v))).join('');
+  grid.querySelectorAll('canvas').forEach(c=>renderThumbnail(c,parseInt(c.dataset.seed)));
+}
+
+function renderAd(){const el=document.getElementById('ad-banner');const ad=adBanners[Math.floor(Math.random()*adBanners.length)];el.innerHTML=`<div class="ad-content" style="background:${ad.bg}"><div class="ad-text"><h3>${ad.title}</h3><p>${ad.desc}</p></div><button class="ad-cta" style="background:${ad.color};color:#000" onclick="showToast('广告位招租中')">${ad.cta}</button></div>`}
+
+// ============================================================
+// VIDEO MODAL
+// ============================================================
+function openVideo(idx){
+  const v=videos[idx];vmCurrentVideo=idx;vmLikes=Math.floor(mulberry32(idx*13+37)()*5000);vmPlaying=false;vmProgress=0;vmSpeed=1;
+  const modal=document.getElementById('video-modal');renderThumbnail(document.getElementById('vm-canvas'),idx);
+  document.getElementById('vm-title').textContent=v.title;
+  document.getElementById('vm-views').textContent=v.views+'次崩溃';
+  document.getElementById('vm-date').textContent=getAgo(idx);
+  const ch=getChannel(idx);
+  document.getElementById('vm-ch-name').textContent=ch;
+  document.getElementById('vm-ch-avatar').textContent=ch[0];
+  document.getElementById('vm-ch-avatar').style.background=getAvatarColor(ch);
+  document.getElementById('vm-ch-subs').textContent=Math.floor(mulberry32(idx*77)()*5000+100)+' 位崩溃同好';
+  document.getElementById('vm-like').textContent='👍 '+vmLikes;
+  document.getElementById('vm-like').classList.remove('liked');
+  document.getElementById('vm-sub').classList.remove('subscribed');document.getElementById('vm-sub').textContent='+ 关注';
+  document.getElementById('vm-overlay').textContent='▶';document.getElementById('vm-player').classList.add('paused');
+  const descs=[`${v.title}\n\n拍摄于期末周第${Math.floor(mulberry32(idx*55)()*14+1)}天。\n拍摄者状态：${['濒临崩溃','已经崩溃','假装坚强','面带微笑内心流泪','精神状态良好（自认为）'][Math.floor(mulberry32(idx*66)()*5)]}\n\n声明：本视频纯属真实记录，如有雷同，说明你也在经历期末周。`,`${v.title}\n\n这是一条来自期末周前线的真实记录。\n拍摄设备：手机（因为电脑在写论文）\n拍摄时间：凌晨${Math.floor(mulberry32(idx*88)()*5+1)}点\n\n如果这个视频让你产生了共鸣，说明我们都很难。加油。`];
+  document.getElementById('vm-desc').textContent=descs[idx%2];
+  document.getElementById('vm-tags').innerHTML=v.tags.map(t=>`<span class="vm-tag">#${t}</span>`).join('');
+  renderComments(idx);renderRelated(idx);
+  document.getElementById('vm-progress').style.width='0%';
+  document.getElementById('vm-time').textContent=`00:00 / ${v.dur}`;
+  document.getElementById('vm-speed').textContent='1x';
+  modal.classList.add('active');document.body.style.overflow='hidden';
+  addToHistory(idx);
+}
+
+function closeVideoModal(){document.getElementById('video-modal').classList.remove('active');document.body.style.overflow='';vmPlaying=false;if(vmAnimId){cancelAnimationFrame(vmAnimId);vmAnimId=null}}
+function togglePlay(){const o=document.getElementById('vm-overlay'),p=document.getElementById('vm-player');vmPlaying=!vmPlaying;if(vmPlaying){o.textContent='';p.classList.remove('paused');animate()}else{o.textContent='▶';p.classList.add('paused');if(vmAnimId){cancelAnimationFrame(vmAnimId);vmAnimId=null}}}
+function animate(){if(!vmPlaying)return;const v=videos[vmCurrentVideo];const parts=v.dur.split(':').map(Number);const totalSec=(parts[0]||0)*3600+(parts[1]||0)*60+(parts[2]||0);vmProgress+=vmSpeed;if(vmProgress>=totalSec)vmProgress=0;const pct=(vmProgress/totalSec)*100;document.getElementById('vm-progress').style.width=pct+'%';const h=Math.floor(vmProgress/3600),m=Math.floor((vmProgress%3600)/60),s=Math.floor(vmProgress%60);document.getElementById('vm-time').textContent=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} / ${v.dur}`;vmAnimId=requestAnimationFrame(animate)}
+function seekProgress(e){const rect=e.currentTarget.getBoundingClientRect();const pct=(e.clientX-rect.left)/rect.width;const v=videos[vmCurrentVideo];const parts=v.dur.split(':').map(Number);vmProgress=pct*((parts[0]||0)*3600+(parts[1]||0)*60+(parts[2]||0))}
+function changeSpeed(){const sp=[.5,1,1.5,2,3];vmSpeed=sp[(sp.indexOf(vmSpeed)+1)%sp.length];document.getElementById('vm-speed').textContent=vmSpeed+'x'}
+function toggleFullscreen(){const el=document.getElementById('vm-player');if(document.fullscreenElement)document.exitFullscreen();else el.requestFullscreen().catch(()=>{})}
+function likeVideo(){const b=document.getElementById('vm-like');if(b.classList.contains('liked')){vmLikes--;b.classList.remove('liked')}else{vmLikes++;b.classList.add('liked')}b.textContent='👍 '+vmLikes}
+function dislikeVideo(){showToast('你的差评已被系统忽略')}
+function shareVideo(){navigator.clipboard?.writeText(window.location.href).then(()=>showToast('链接已复制')).catch(()=>showToast('复制失败'))}
+function reportVideo(){showToast('举报成功，教务处已收到（并不会处理）')}
+function toggleSubscribe(){const b=document.getElementById('vm-sub');if(b.classList.contains('subscribed')){b.classList.remove('subscribed');b.textContent='+ 关注';showToast('已取关')}else{b.classList.add('subscribed');b.textContent='已关注';showToast('关注成功，将在第一时间推送崩溃通知')}}
+
+function renderComments(idx){
+  const el=document.getElementById('vm-comments');
+  const rng=mulberry32(idx*31+777);const count=5+Math.floor(rng()*12);
+  let html=`<div class="vm-comments-header">💬 ${count} 条评论 · "我们都是难兄难弟"</div>`;
+  html+=`<div class="comment-input-wrap"><div class="ci-avatar">你</div><textarea class="comment-input" rows="1" placeholder="评论功能仅对GPA≥3.0的学生开放（你不够格）" disabled></textarea></div>`;
+  const used=new Set();
+  for(let i=0;i<count;i++){
+    let ti;do{ti=Math.floor(rng()*commentTexts.length)}while(used.has(ti)&&used.size<commentTexts.length);used.add(ti);
+    const author=commentAuthors[Math.floor(rng()*commentAuthors.length)];
+    const text=commentTexts[ti];const likes=Math.floor(rng()*500);const ago=Math.floor(rng()*48+1)+'小时前';
+    html+=`<div class="comment"><div class="c-avatar" style="background:${getAvatarColor(author)}">${author[0]}</div><div class="c-body"><span class="c-name">${author}</span><span class="c-time">${ago}</span><div class="c-text">${text}</div><div class="c-actions"><span>👍 ${likes}</span><span>回复</span><span>举报</span></div></div></div>`;
+    if(rng()>.55){
+      const ra=commentAuthors[Math.floor(rng()*commentAuthors.length)];
+      const rt=replyTexts[Math.floor(rng()*replyTexts.length)];
+      html+=`<div class="comment" style="margin-left:42px"><div class="c-avatar" style="background:${getAvatarColor(ra)}">${ra[0]}</div><div class="c-body"><span class="c-name">${ra}</span><span class="c-time">${Math.floor(rng()*24+1)}小时前</span><div class="c-text">${rt}</div><div class="c-actions"><span>👍 ${Math.floor(rng()*100)}</span><span>回复</span></div></div></div>`;
+    }
+  }
+  el.innerHTML=html;
+}
+
+function renderRelated(idx){
+  const el=document.getElementById('vm-related');const v=videos[idx];
+  const related=[...videos.filter((x,i)=>i!==idx&&x.cat===v.cat),...videos.filter((x,i)=>i!==idx&&x.cat!==v.cat)].slice(0,8);
+  el.innerHTML=related.map((rv,ri)=>{const vi=videos.indexOf(rv);return `<div class="related-card" onclick="closeVideoModal();setTimeout(()=>openVideo(${vi}),300)"><div class="related-thumb"><canvas data-seed="${vi}"></canvas><span class="related-dur">${rv.dur}</span></div><div class="related-info"><div class="r-title">${rv.title}</div><div class="r-channel">${getChannel(vi)}</div><div class="r-views">${rv.views}次崩溃</div></div></div>`}).join('');
+  el.querySelectorAll('canvas').forEach(c=>renderThumbnail(c,parseInt(c.dataset.seed)));
+}
+
+function addToHistory(idx){viewHistory=viewHistory.filter(i=>i!==idx);viewHistory.unshift(idx);if(viewHistory.length>20)viewHistory.pop();localStorage.setItem('gk_history',JSON.stringify(viewHistory))}
+
+// ============================================================
+// TOASTS
+// ============================================================
+function showToast(msg){const c=document.getElementById('toast-container');const t=document.createElement('div');t.className='toast';t.textContent=msg;t.onclick=()=>{t.classList.add('toast-dismiss');setTimeout(()=>t.remove(),300)};c.appendChild(t);setTimeout(()=>{if(t.parentNode){t.classList.add('toast-dismiss');setTimeout(()=>t.remove(),300)}},5000)}
+function startToasts(){setInterval(()=>{if(Math.random()>.55)showToast(toastMessages[Math.floor(Math.random()*toastMessages.length)])},12000)}
+
+// ============================================================
+// INTERACTIONS
+// ============================================================
+function selectCategory(cat){currentCategory=cat;hotPage=0;renderCategories();renderFilterBar();renderVideoGrid()}
+function setSort(s){currentSort=s;renderFilterBar();showToast('排序已切换')}
+function doSearch(q){searchQuery=q;hotPage=0;document.getElementById('search-input').value=q;renderFilterBar();renderVideoGrid()}
+function loadMore(){hotPage++;renderVideoGrid();showToast('又加载了一批崩溃')}
+function openCdModal(){document.getElementById('cd-modal').classList.add('active')}
+function closeCdModal(){document.getElementById('cd-modal').classList.remove('active')}
+function enterSite(){document.getElementById('age-gate').classList.add('hidden');setTimeout(()=>{document.getElementById('age-gate').style.display='none'},500);startToasts();setTimeout(()=>showToast('欢迎来到挂科Hub，祝你期末顺利（大概率不会）'),1000)}
+function leaveSite(){window.location.href='https://www.lib.nankai.edu.cn'}
+
+// ============================================================
+// INIT
+// ============================================================
+function init(){
+  renderTicker();renderHotSearch();renderXuefeng();renderGPARegions();
+  renderCategories();renderFilterBar();renderVideoGrid();renderRecentGrid();
+  renderAd();renderSideHotList();renderXuefengSide();renderLiveStats();
+  setInterval(renderLiveStats,8000);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){closeVideoModal();closeCdModal()}
+    if(e.key===' '&&document.getElementById('video-modal').classList.contains('active')){e.preventDefault();togglePlay()}
+  });
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>烟雨江南 · 剑仙问道</title>
+<style>
+/* ═══════════════════════════════════════════
+   全局重置 & 基础
+   ═══════════════════════════════════════════ */
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Noto Serif SC','STSong','SimSun','宋体',serif}
+::selection{background:rgba(180,140,80,.4);color:#f5e6c8}
+
+/* ═══════════════════════════════════════════
+   视频层
+   ═══════════════════════════════════════════ */
+#video-layer{
+  position:fixed;top:0;left:0;width:100%;height:100%;z-index:1;
+  background:#0a0a0a;
+}
+#video-layer video{
+  width:100%;height:100%;object-fit:cover;
+}
+/* 占位场景（无视频时显示） */
+.placeholder-scene{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#d4c5a0;text-align:center;padding:2rem;
+}
+.placeholder-scene .scene-num{
+  font-size:4rem;opacity:.15;letter-spacing:.5em;
+  font-weight:300;margin-bottom:1rem;
+}
+.placeholder-scene .scene-title{
+  font-size:2rem;letter-spacing:.3em;
+  text-shadow:0 0 30px rgba(180,140,80,.3);
+  margin-bottom:.5rem;
+}
+.placeholder-scene .scene-desc{
+  font-size:1rem;opacity:.6;line-height:1.8;max-width:500px;
+}
+
+/* ═══════════════════════════════════════════
+   转场遮罩
+   ═══════════════════════════════════════════ */
+#transition-mask{
+  position:fixed;top:0;left:0;width:100%;height:100%;z-index:50;
+  background:#000;opacity:0;pointer-events:none;
+  transition:opacity .6s ease;
+}
+#transition-mask.active{opacity:1;pointer-events:all}
+
+/* ═══════════════════════════════════════════
+   氛围层 — 雨 & 雾
+   ═══════════════════════════════════════════ */
+#atmosphere{position:fixed;top:0;left:0;width:100%;height:100%;z-index:5;pointer-events:none;overflow:hidden}
+
+/* 雨粒子 */
+.rain-drop{
+  position:absolute;top:-10%;width:1px;
+  background:linear-gradient(to bottom,transparent,rgba(180,200,220,.4));
+  animation:rain-fall linear infinite;
+}
+@keyframes rain-fall{
+  0%{transform:translateY(-10vh)}
+  100%{transform:translateY(110vh)}
+}
+
+/* 雾气 */
+.mist{
+  position:absolute;width:200%;height:30%;
+  background:radial-gradient(ellipse,rgba(160,170,180,.08),transparent 70%);
+  animation:mist-drift linear infinite;
+}
+.mist:nth-child(1){bottom:0;left:-50%;animation-duration:25s}
+.mist:nth-child(2){bottom:10%;left:-80%;animation-duration:35s;opacity:.6}
+@keyframes mist-drift{
+  0%{transform:translateX(-10%)}
+  50%{transform:translateX(10%)}
+  100%{transform:translateX(-10%)}
+}
+
+/* 暗角 */
+#vignette{
+  position:fixed;top:0;left:0;width:100%;height:100%;z-index:6;pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.6) 100%);
+}
+
+/* ═══════════════════════════════════════════
+   UI 层
+   ═══════════════════════════════════════════ */
+#ui-layer{
+  position:fixed;top:0;left:0;width:100%;height:100%;z-index:10;
+  pointer-events:none;
+}
+#ui-layer *{pointer-events:auto}
+
+/* ─── 属性面板（左上） ─── */
+#attr-panel{
+  position:absolute;top:20px;left:20px;
+  background:rgba(10,10,15,.75);
+  border:1px solid rgba(180,140,80,.3);
+  border-radius:8px;padding:12px 16px;
+  min-width:160px;
+  backdrop-filter:blur(10px);
+  color:#d4c5a0;font-size:.85rem;
+  transition:all .4s ease;
+  cursor:pointer;
+}
+#attr-panel:hover{border-color:rgba(180,140,80,.6)}
+#attr-panel .attr-title{
+  font-size:.75rem;letter-spacing:.3em;opacity:.5;
+  margin-bottom:8px;border-bottom:1px solid rgba(180,140,80,.15);
+  padding-bottom:6px;
+}
+.attr-row{display:flex;justify-content:space-between;align-items:center;margin:4px 0}
+.attr-row .attr-name{opacity:.7}
+.attr-row .attr-val{color:#c8a45c;font-weight:600}
+.attr-bar{
+  width:60px;height:4px;background:rgba(255,255,255,.1);
+  border-radius:2px;overflow:hidden;margin-left:8px;
+}
+.attr-bar-fill{height:100%;background:linear-gradient(90deg,#8b6914,#c8a45c);border-radius:2px;transition:width .6s ease}
+
+/* ─── 物品通知（顶部居中） ─── */
+#item-notify{
+  position:absolute;top:0;left:50%;transform:translateX(-50%) translateY(-100px);
+  background:rgba(10,10,15,.85);
+  border:1px solid rgba(180,140,80,.5);
+  border-radius:12px;padding:16px 32px;
+  color:#d4c5a0;text-align:center;
+  backdrop-filter:blur(12px);
+  transition:transform .5s cubic-bezier(.34,1.56,.64,1);
+  white-space:nowrap;
+}
+#item-notify.show{transform:translateX(-50%) translateY(20px)}
+#item-notify .item-icon{font-size:2rem;margin-bottom:4px}
+#item-notify .item-name{font-size:1rem;letter-spacing:.2em}
+#item-notify .item-desc{font-size:.75rem;opacity:.5;margin-top:4px}
+
+/* ─── 选择按钮区（底部居中） ─── */
+#choice-area{
+  position:absolute;bottom:0;left:0;width:100%;
+  padding:20px 40px 40px;
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  opacity:0;transform:translateY(30px);pointer-events:none;
+  transition:opacity .5s ease,transform .5s cubic-bezier(.34,1.56,.64,1);
+}
+#choice-area.show{opacity:1;transform:translateY(0);pointer-events:auto}
+
+.choice-hint{
+  font-size:.8rem;color:rgba(212,197,160,.5);letter-spacing:.2em;
+  margin-bottom:4px;
+}
+
+.choice-btn{
+  width:100%;max-width:500px;
+  padding:16px 32px;
+  background:rgba(10,10,15,.7);
+  border:1px solid rgba(180,140,80,.3);
+  border-radius:8px;
+  color:#d4c5a0;font-size:1.1rem;letter-spacing:.2em;
+  cursor:pointer;position:relative;overflow:hidden;
+  backdrop-filter:blur(10px);
+  transition:all .3s ease;
+}
+.choice-btn:hover{
+  border-color:rgba(180,140,80,.8);
+  background:rgba(180,140,80,.15);
+  transform:scale(1.02);
+  text-shadow:0 0 10px rgba(180,140,80,.5);
+}
+.choice-btn .countdown-bar{
+  position:absolute;bottom:0;left:0;height:2px;
+  background:linear-gradient(90deg,#c8a45c,#8b6914);
+  transition:width linear;
+}
+.choice-btn.locked{opacity:.3;pointer-events:none;border-color:rgba(100,100,100,.2)}
+.choice-btn .lock-reason{
+  position:absolute;right:16px;top:50%;transform:translateY(-50%);
+  font-size:.7rem;opacity:.4;
+}
+
+/* ─── 对话面板（支线系统） ─── */
+#dialogue-panel{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,.6);
+  display:none;align-items:flex-end;justify-content:center;
+  padding-bottom:40px;
+  backdrop-filter:blur(3px);
+}
+#dialogue-panel.show{display:flex}
+
+.dialogue-box{
+  width:90%;max-width:700px;
+  background:rgba(10,10,15,.9);
+  border:1px solid rgba(180,140,80,.4);
+  border-radius:12px;padding:24px 28px;
+  color:#d4c5a0;
+  backdrop-filter:blur(15px);
+}
+.dialogue-speaker{
+  font-size:.85rem;color:#c8a45c;letter-spacing:.3em;
+  margin-bottom:12px;
+}
+.dialogue-text{
+  font-size:1rem;line-height:2;letter-spacing:.1em;
+  margin-bottom:20px;
+  min-height:3em;
+}
+.dialogue-choices{display:flex;flex-direction:column;gap:8px}
+.dialogue-choice{
+  padding:10px 20px;
+  background:rgba(180,140,80,.08);
+  border:1px solid rgba(180,140,80,.2);
+  border-radius:6px;color:#d4c5a0;font-size:.9rem;
+  cursor:pointer;transition:all .3s;text-align:left;
+}
+.dialogue-choice:hover{
+  background:rgba(180,140,80,.2);border-color:rgba(180,140,80,.5);
+}
+.dialogue-choice.asked{opacity:.3;pointer-events:none}
+.dialogue-choice .topic-tag{
+  font-size:.7rem;opacity:.4;margin-right:8px;
+}
+
+/* ─── 剧情文字（画外音/旁白） ─── */
+#narration{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  text-align:center;color:#d4c5a0;
+  opacity:0;transition:opacity 1s ease;pointer-events:none;
+  max-width:600px;
+}
+#narration.show{opacity:1}
+#narration .narr-text{
+  font-size:1.4rem;line-height:2.2;letter-spacing:.15em;
+  text-shadow:0 0 20px rgba(0,0,0,.8);
+}
+#narration .narr-sub{
+  font-size:.85rem;opacity:.4;margin-top:12px;letter-spacing:.2em;
+}
+
+/* ─── 结局面板 ─── */
+#ending-panel{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,.85);
+  display:none;align-items:center;justify-content:center;
+  backdrop-filter:blur(8px);
+}
+#ending-panel.show{display:flex}
+
+.ending-content{
+  text-align:center;color:#d4c5a0;
+  padding:40px;max-width:600px;
+}
+.ending-title{
+  font-size:2.5rem;letter-spacing:.5em;
+  margin-bottom:8px;
+  text-shadow:0 0 40px rgba(180,140,80,.4);
+}
+.ending-subtitle{
+  font-size:1rem;opacity:.4;letter-spacing:.3em;
+  margin-bottom:40px;
+}
+.ending-desc{
+  font-size:1.05rem;line-height:2.2;letter-spacing:.1em;
+  margin-bottom:40px;opacity:.8;
+}
+.ending-stats{
+  display:flex;justify-content:center;gap:32px;
+  margin-bottom:40px;
+}
+.ending-stat{text-align:center}
+.ending-stat .stat-val{font-size:1.5rem;color:#c8a45c}
+.ending-stat .stat-label{font-size:.7rem;opacity:.4;margin-top:4px;letter-spacing:.2em}
+.ending-choices{
+  display:flex;flex-direction:column;gap:8px;align-items:center;
+}
+.ending-choice{
+  padding:10px 28px;
+  background:rgba(180,140,80,.08);
+  border:1px solid rgba(180,140,80,.3);
+  border-radius:6px;color:#d4c5a0;font-size:.9rem;
+  cursor:pointer;transition:all .3s;letter-spacing:.2em;
+}
+.ending-choice:hover{
+  background:rgba(180,140,80,.2);border-color:rgba(180,140,80,.6);
+}
+
+/* ─── 顶部标题条 ─── */
+#title-bar{
+  position:absolute;top:0;left:0;width:100%;
+  padding:60px 0 20px;text-align:center;
+  background:linear-gradient(to bottom,rgba(0,0,0,.5),transparent);
+  pointer-events:none;
+  opacity:0;transition:opacity 1s ease;
+}
+#title-bar.show{opacity:1}
+#title-bar h1{
+  font-size:2rem;letter-spacing:.6em;color:#d4c5a0;
+  text-shadow:0 0 30px rgba(180,140,80,.3);
+  font-weight:300;
+}
+#title-bar p{
+  font-size:.8rem;letter-spacing:.4em;opacity:.4;
+  margin-top:8px;color:#d4c5a0;
+}
+
+/* ─── 开始/继续按钮 ─── */
+#start-screen{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  z-index:20;
+  background:linear-gradient(135deg,#0a0a0f,#1a1510);
+}
+#start-screen h1{
+  font-size:3rem;letter-spacing:.8em;color:#d4c5a0;
+  text-shadow:0 0 60px rgba(180,140,80,.3);
+  font-weight:300;margin-bottom:.5rem;
+}
+#start-screen .sub{
+  font-size:.9rem;letter-spacing:.5em;opacity:.3;color:#d4c5a0;
+  margin-bottom:60px;
+}
+.start-btn{
+  padding:14px 48px;
+  background:rgba(180,140,80,.08);
+  border:1px solid rgba(180,140,80,.4);
+  border-radius:8px;color:#d4c5a0;font-size:1.1rem;
+  cursor:pointer;letter-spacing:.4em;
+  transition:all .3s;
+}
+.start-btn:hover{
+  background:rgba(180,140,80,.2);border-color:rgba(180,140,80,.8);
+  text-shadow:0 0 15px rgba(180,140,80,.5);
+  transform:scale(1.05);
+}
+
+/* ═══════════════════════════════════════════
+   动画工具类
+   ═══════════════════════════════════════════ */
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes slide-up{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse-glow{
+  0%,100%{box-shadow:0 0 5px rgba(180,140,80,.2)}
+  50%{box-shadow:0 0 20px rgba(180,140,80,.4)}
+}
+.anim-fade-in{animation:fade-in .6s ease both}
+.anim-slide-up{animation:slide-up .5s cubic-bezier(.34,1.56,.64,1) both}
+
+/* 隐藏类 */
+.hidden{display:none!important}
+
+/* 响应式 */
+@media(max-width:600px){
+  .choice-btn{padding:14px 20px;font-size:.95rem}
+  #attr-panel{top:10px;left:10px;padding:8px 12px;font-size:.75rem;min-width:130px}
+  #choice-area{padding:15px 20px 30px}
+  .dialogue-box{padding:16px 20px}
+  #narration .narr-text{font-size:1.1rem}
+  .ending-title{font-size:1.8rem}
+  #start-screen h1{font-size:2rem;letter-spacing:.4em}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════ 视频层 ═══════ -->
+<div id="video-layer"></div>
+
+<!-- ═══════ 转场遮罩 ═══════ -->
+<div id="transition-mask"></div>
+
+<!-- ═══════ 氛围层 ═══════ -->
+<div id="atmosphere">
+  <!-- JS 动态生成雨滴 -->
+  <div class="mist"></div>
+  <div class="mist"></div>
+</div>
+<div id="vignette"></div>
+
+<!-- ═══════ UI 层 ═══════ -->
+<div id="ui-layer">
+
+  <!-- 属性面板 -->
+  <div id="attr-panel" class="hidden">
+    <div class="attr-title">· 少年剑修 ·</div>
+    <div class="attr-row"><span class="attr-name">修为</span><span class="attr-val" id="attr-cultivation">60</span></div>
+    <div class="attr-row"><span class="attr-name">心法</span><span class="attr-val" id="attr-heart">50</span></div>
+    <div class="attr-row"><span class="attr-name">剑术</span><span class="attr-val" id="attr-sword">70</span></div>
+  </div>
+
+  <!-- 物品通知 -->
+  <div id="item-notify">
+    <div class="item-icon" id="notify-icon"></div>
+    <div class="item-name" id="notify-name"></div>
+    <div class="item-desc" id="notify-desc"></div>
+  </div>
+
+  <!-- 顶部标题条 -->
+  <div id="title-bar"><h1 id="scene-title"></h1><p id="scene-subtitle"></p></div>
+
+  <!-- 旁白/画外音 -->
+  <div id="narration">
+    <div class="narr-text" id="narr-text"></div>
+    <div class="narr-sub" id="narr-sub"></div>
+  </div>
+
+  <!-- 选择区 -->
+  <div id="choice-area"></div>
+
+  <!-- 支线对话面板 -->
+  <div id="dialogue-panel">
+    <div class="dialogue-box">
+      <div class="dialogue-speaker" id="dlg-speaker"></div>
+      <div class="dialogue-text" id="dlg-text"></div>
+      <div class="dialogue-choices" id="dlg-choices"></div>
+    </div>
+  </div>
+
+  <!-- 结局面板 -->
+  <div id="ending-panel">
+    <div class="ending-content">
+      <div class="ending-title" id="ending-title"></div>
+      <div class="ending-subtitle" id="ending-subtitle"></div>
+      <div class="ending-desc" id="ending-desc"></div>
+      <div class="ending-stats" id="ending-stats"></div>
+      <div class="ending-choices">
+        <div class="ending-choice" onclick="game.restart()">重新开始</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 开始画面 -->
+  <div id="start-screen">
+    <h1>烟雨江南</h1>
+    <p class="sub">剑仙问道</p>
+    <div class="start-btn" onclick="game.start()">踏入江湖</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     游戏引擎
+     ═══════════════════════════════════════════ -->
+<script>
+/* ─────── 物品定义 ─────── */
+const ITEMS = {
+  jade_pendant:  { id:'jade_pendant',  icon:'🪨', name:'灵玉佩',   desc:'女子所赠，温润如水，似有灵性' },
+  spirit_grass:  { id:'spirit_grass',  icon:'🌿', name:'噬魂草线索', desc:'妖物守护之物，此地异变的关键' },
+};
+
+/* ─────── 剧情图 ─────── */
+const STORY = {
+  /* ── 序：下山 ── */
+  scene_01: {
+    video: null, // 占位，后续替换为 'videos/scene_01_descent.mp4'
+    title: '壹 · 下山',
+    subtitle: '青石山道 · 烟雨朦胧',
+    bgColor: '#0d1a0d',
+    duration: 8000,
+    onEnter: { showAttr: true },
+    narration: { text: '师父说，山下的因果，须自己了断。', sub: '——', delay: 1000, duration: 5000 },
+    next: 'scene_02'
+  },
+
+  /* ── 古镇遇险 ── */
+  scene_02: {
+    video: null,
+    title: '贰 · 古镇遇险',
+    subtitle: '雨巷深处 · 呼救声起',
+    bgColor: '#1a1015',
+    duration: 10000,
+    narration: { text: '雨打青瓦，巷尾传来女子惊呼——', sub: '', delay: 800, duration: 4000 },
+    choiceAt: 6000,
+    choices: [
+      {
+        text: '拔剑相助',
+        desc: '仗剑救人，义不容辞',
+        next: 'scene_03a',
+        effects: { flags:{rescued:true}, stats:{sword:10,cultivation:5} }
+      },
+      {
+        text: '暗中观察',
+        desc: '三思后行，看清局势',
+        next: 'scene_03b',
+        effects: { flags:{observed:true}, stats:{heart:10} }
+      }
+    ]
+    // 无 next — 纯分支场景，必须选择才能继续
+  },
+
+  /* ── 拔剑斩妖 ── */
+  scene_03a: {
+    video: null,
+    title: '叁 · 拔剑',
+    subtitle: '剑光如水 · 斩破雨幕',
+    bgColor: '#15101a',
+    duration: 8000,
+    narration: { text: '剑出鞘，雨为之一顿。', sub: '妖物溃散，女子安然', delay: 500, duration: 3500 },
+    itemGet: { at: 5500, item: 'jade_pendant', msg: '女子将一枚温润玉佩放入你手中' },
+    next: 'scene_04'
+  },
+
+  /* ── 暗中观察 ── */
+  scene_03b: {
+    video: null,
+    title: '叁 · 观察',
+    subtitle: '屋檐之下 · 暗影之中',
+    bgColor: '#0d1015',
+    duration: 8000,
+    narration: { text: '那些妖物……似乎并非在攻击。', sub: '巷角微光闪烁，是一株灵草', delay: 500, duration: 3500 },
+    itemGet: { at: 5000, item: 'spirit_grass', msg: '你注意到了关键线索' },
+    next: 'scene_04'
+  },
+
+  /* ── 酒楼夜话（支线对话系统） ── */
+  scene_04: {
+    video: null,
+    title: '肆 · 酒楼夜话',
+    subtitle: '古镇酒楼 · 烛火温酒',
+    bgColor: '#1a150d',
+    duration: 12000,
+    narration: { text: '酒楼暖灯如豆，窗外雨声渐密。', sub: '掌柜是此地老人，似乎知道些什么', delay: 800, duration: 3500 },
+    dialogueAt: 4500,
+    dialogue: {
+      speaker: '掌柜',
+      greeting: '小道长远道而来，想必也察觉此地不太平。老朽在此经营三十年，见过不少异事……',
+      topics: [
+        {
+          id: 'topic_seal',
+          tag: '封印',
+          question: '此地可有什么封印或禁制？',
+          answer: '古镇地下确有一处千年封印。传说是一位仙人以自身为代价布下，镇压着什么。近来封印似乎在松动……',
+          effects: { flags:{know_seal:true}, stats:{cultivation:5} }
+        },
+        {
+          id: 'topic_sword',
+          tag: '禁术',
+          question: '可有不用牺牲就能化解的办法？',
+          answer: '老朽听闻，当年那位仙人留下了一式剑诀，名为"一剑破万法"。只是这招威力太大，施展之后方圆十里怕是……',
+          effects: { flags:{know_sword:true}, stats:{sword:5} }
+        },
+        {
+          id: 'topic_master',
+          tag: '师父',
+          question: '掌柜可曾见过一位白发老道？',
+          answer: '（掌柜神色一变）你说的莫非是……二十年前确实有位道长来过，独自在封印处待了三天三夜。走时留下一句话：凡事皆有第三条路。',
+          effects: { flags:{know_master:true, has_third_way_clue:true}, stats:{heart:5,cultivation:10} }
+        }
+      ],
+      leaveText: '天色已晚，该走了',
+      onLeave: { flags:{tavern_done:true} }
+    },
+    next: 'scene_05'
+  },
+
+  /* ── 抉择 ── */
+  scene_05: {
+    video: null,
+    title: '伍 · 抉择',
+    subtitle: '封印将破 · 天地变色',
+    bgColor: '#150d0d',
+    duration: 8000,
+    narration: { text: '大地震颤，古镇上空裂隙骤现——', sub: '魔气翻涌，封印即将崩塌', delay: 500, duration: 3000 },
+    choiceAt: 5000,
+    get choices() {
+      const s = game.state;
+      const hasThirdWay = s.flags.rescued && s.flags.know_master && s.inventory.includes('jade_pendant');
+
+      const list = [
+        {
+          text: '以身镇封印',
+          desc: '效仿前人，以己身为媒，重铸封印',
+          next: 'scene_06a',
+          effects: { stats:{heart:20} }
+        },
+        {
+          text: '一剑破万法',
+          desc: '剑出，封印碎，后果……之后再说',
+          next: 'scene_06b',
+          effects: { stats:{sword:20} }
+        }
+      ];
+
+      if (hasThirdWay) {
+        list.push({
+          text: '寻找第三条路',
+          desc: '师父说凡事皆有第三条路……',
+          next: 'scene_06c',
+          effects: { stats:{heart:10,cultivation:10} }
+        });
+      } else {
+        list.push({
+          text: '寻找第三条路',
+          desc: '？？？',
+          next: null,
+          locked: true,
+          lockReason: !s.flags.rescued ? '需拔剑相助' : !s.flags.know_master ? '需了解师父往事' : '需有灵玉佩'
+        });
+      }
+
+      return list;
+    }
+  },
+
+  /* ── 结局A：以身镇魔 ── */
+  scene_06a: {
+    video: null,
+    title: '陆 · 以身镇魔',
+    subtitle: '金光化雨 · 断剑留痕',
+    bgColor: '#1a1510',
+    duration: 8000,
+    narration: { text: '他想起师父的话：道在心中，身外无物。', sub: '', delay: 500, duration: 3000 },
+    ending: {
+      name: '以身镇魔',
+      type: 'sacrifice',
+      desc: '少年盘坐封印之上，周身金光大作。\n天地归于寂静。\n烟雨中，只剩一柄断剑，\n斜插在古镇的青石板上。\n\n——他成了新的封印。',
+      stats: { title:'镇魔剑仙' }
+    }
+  },
+
+  /* ── 结局B：一剑破万法 ── */
+  scene_06b: {
+    video: null,
+    title: '陆 · 一剑破万法',
+    subtitle: '剑冲九霄 · 古镇为墟',
+    bgColor: '#1a0d0d',
+    duration: 8000,
+    narration: { text: '这一剑，可斩山河，可碎乾坤。', sub: '', delay: 500, duration: 3000 },
+    ending: {
+      name: '一剑破万法',
+      type: 'battle',
+      desc: '剑气冲天而起，封印应声而碎。\n魔气溃散，天光乍现。\n\n然而冲击波席卷古镇，\n青瓦白墙化为废墟。\n少年独立残垣之上，\n手中长剑已断。\n\n——赢了，也失去了。',
+      stats: { title:'破法剑尊' }
+    }
+  },
+
+  /* ── 结局C：烟雨归途（隐藏） ── */
+  scene_06c: {
+    video: null,
+    title: '陆 · 烟雨归途',
+    subtitle: '第三条路 · 皆大欢喜',
+    bgColor: '#0d1a15',
+    duration: 8000,
+    narration: { text: '玉佩微光与封印共鸣，\n他终于看见了——\n师父二十年前留下的阵眼。', sub: '', delay: 500, duration: 4000 },
+    ending: {
+      name: '烟雨归途',
+      type: 'hidden',
+      desc: '少年将玉佩嵌入阵眼，\n封印缓缓平复，裂隙弥合。\n烟雨散去，天光乍现。\n\n古镇安然无恙。\n巷尾的妖物化为流萤，\n消失在雨后的青石板路上。\n\n他想起师父的话：\n凡事皆有第三条路。\n——原来路一直都在。',
+      stats: { title:'问道剑仙' }
+    }
+  }
+};
+
+/* ─────── 游戏状态 ─────── */
+const DEFAULT_STATE = {
+  currentScene: 'scene_01',
+  flags: {},
+  stats: { cultivation: 60, heart: 50, sword: 70 },
+  inventory: [],
+  dialogueAsked: [],
+  choicesMade: [],
+  startTime: 0
+};
+
+/* ─────── 游戏引擎 ─────── */
+const game = {
+  state: null,
+  sceneTimer: null,
+  timeCheckInterval: null,
+  videoStartTime: 0,
+  currentDuration: 0,
+  isTransitioning: false,
+
+  /* ── 初始化 ── */
+  init() {
+    this.state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    this.createRain();
+  },
+
+  /* ── 创建雨滴 ── */
+  createRain() {
+    const atmo = document.getElementById('atmosphere');
+    for (let i = 0; i < 60; i++) {
+      const drop = document.createElement('div');
+      drop.className = 'rain-drop';
+      drop.style.left = Math.random() * 100 + '%';
+      drop.style.height = (15 + Math.random() * 25) + 'px';
+      drop.style.opacity = 0.2 + Math.random() * 0.4;
+      drop.style.animationDuration = (0.6 + Math.random() * 0.8) + 's';
+      drop.style.animationDelay = Math.random() * 2 + 's';
+      atmo.appendChild(drop);
+    }
+  },
+
+  /* ── 开始游戏 ── */
+  start() {
+    this.state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    this.state.startTime = Date.now();
+    const screen = document.getElementById('start-screen');
+    screen.style.transition = 'opacity 1s ease';
+    screen.style.opacity = '0';
+    setTimeout(() => {
+      screen.classList.add('hidden');
+      this.enterScene('scene_01');
+    }, 1000);
+  },
+
+  /* ── 重新开始 ── */
+  restart() {
+    document.getElementById('ending-panel').classList.remove('show');
+    this.start();
+  },
+
+  /* ── 进入场景 ── */
+  enterScene(sceneId) {
+    if (this.isTransitioning) return;
+    const scene = STORY[sceneId];
+    if (!scene) { console.error('场景不存在:', sceneId); return; }
+
+    this.state.currentScene = sceneId;
+    this.isTransitioning = true;
+
+    // 转场
+    this.transition(() => {
+      this.isTransitioning = false;
+      this.renderScene(scene, sceneId);
+      this.startSceneTimeline(scene, sceneId);
+    });
+  },
+
+  /* ── 转场动画 ── */
+  transition(onMid) {
+    const mask = document.getElementById('transition-mask');
+    mask.classList.add('active');
+    setTimeout(() => {
+      if (onMid) onMid();
+      setTimeout(() => mask.classList.remove('active'), 100);
+    }, 600);
+  },
+
+  /* ── 渲染场景 ── */
+  renderScene(scene, sceneId) {
+    const layer = document.getElementById('video-layer');
+
+    // 隐藏上一场景UI
+    document.getElementById('choice-area').classList.remove('show');
+    document.getElementById('choice-area').innerHTML = '';
+    document.getElementById('narration').classList.remove('show');
+    document.getElementById('dialogue-panel').classList.remove('show');
+    document.getElementById('title-bar').classList.remove('show');
+    document.getElementById('item-notify').classList.remove('show');
+
+    if (scene.video) {
+      // 有视频：播放视频
+      layer.innerHTML = `<video id="scene-video" autoplay muted playsinline>
+        <source src="${scene.video}" type="video/mp4">
+      </video>`;
+      const vid = document.getElementById('scene-video');
+      vid.onended = () => this.onVideoEnd(sceneId);
+    } else {
+      // 无视频：占位画面
+      layer.innerHTML = `<div class="placeholder-scene" style="background:${scene.bgColor || '#0a0a0a'}">
+        <div class="scene-num">${sceneId.split('_')[1]?.padStart(2,'0') || '00'}</div>
+        <div class="scene-title">${scene.title || ''}</div>
+        <div class="scene-desc">${scene.subtitle || ''}</div>
+      </div>`;
+    }
+
+    // 显示标题
+    if (scene.title) {
+      document.getElementById('scene-title').textContent = scene.title;
+      document.getElementById('scene-subtitle').textContent = scene.subtitle || '';
+      const tb = document.getElementById('title-bar');
+      setTimeout(() => tb.classList.add('show'), 300);
+      setTimeout(() => tb.classList.remove('show'), 3500);
+    }
+
+    // 显示属性面板
+    if (scene.onEnter?.showAttr) {
+      document.getElementById('attr-panel').classList.remove('hidden');
+      this.updateAttrDisplay();
+    }
+  },
+
+  /* ── 场景时间轴 ── */
+  startSceneTimeline(scene, sceneId) {
+    this.videoStartTime = Date.now();
+    this.currentDuration = scene.duration || 8000;
+
+    // 清理上一个定时器
+    if (this.timeCheckInterval) clearInterval(this.timeCheckInterval);
+
+    const processed = new Set();
+
+    this.timeCheckInterval = setInterval(() => {
+      const elapsed = Date.now() - this.videoStartTime;
+
+      // 旁白
+      if (scene.narration && !processed.has('narr') && elapsed >= (scene.narration.delay || 0)) {
+        processed.add('narr');
+        this.showNarration(scene.narration.text, scene.narration.sub, scene.narration.duration || 4000);
+      }
+
+      // 获得物品
+      if (scene.itemGet && !processed.has('item') && elapsed >= scene.itemGet.at) {
+        processed.add('item');
+        this.gainItem(scene.itemGet.item, scene.itemGet.msg);
+      }
+
+      // 选择分支
+      if (scene.choices && scene.choiceAt && !processed.has('choice') && elapsed >= scene.choiceAt) {
+        processed.add('choice');
+        this.showChoices(scene.choices, sceneId);
+      }
+
+      // 支线对话
+      if (scene.dialogue && scene.dialogueAt && !processed.has('dialogue') && elapsed >= scene.dialogueAt) {
+        processed.add('dialogue');
+        this.showDialogue(scene.dialogue, sceneId);
+      }
+
+      // 场景结束（无选择、无对话时自动跳转）
+      if (!scene.choices && !scene.dialogue && !scene.ending && elapsed >= this.currentDuration) {
+        clearInterval(this.timeCheckInterval);
+        if (scene.next) this.enterScene(scene.next);
+      }
+
+      // 视频播放完但还没触发交互 → 等交互完再跳
+      if (elapsed > this.currentDuration + 2000 && !scene.choices && !scene.dialogue) {
+        clearInterval(this.timeCheckInterval);
+        if (scene.next) this.enterScene(scene.next);
+      }
+    }, 100);
+  },
+
+  /* ── 视频自然结束 ── */
+  onVideoEnd(sceneId) {
+    // 视频播完后如果有 next 且没有待处理的交互，自动跳转
+    const scene = STORY[sceneId];
+    if (scene && scene.next && !scene.choices && !scene.dialogue && !scene.ending) {
+      setTimeout(() => this.enterScene(scene.next), 500);
+    }
+  },
+
+  /* ── 显示旁白 ── */
+  showNarration(text, sub, duration) {
+    const el = document.getElementById('narration');
+    document.getElementById('narr-text').textContent = text;
+    document.getElementById('narr-sub').textContent = sub || '';
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), duration || 4000);
+  },
+
+  /* ── 显示选择 ── */
+  showChoices(choices, sceneId) {
+    const area = document.getElementById('choice-area');
+    const resolved = typeof choices === 'function' ? choices() : choices;
+
+    area.innerHTML = '<div class="choice-hint">· 请做出选择 ·</div>';
+
+    resolved.forEach((c, i) => {
+      const btn = document.createElement('div');
+      btn.className = 'choice-btn' + (c.locked ? ' locked' : '');
+
+      if (c.locked) {
+        btn.innerHTML = `<span>${c.text}</span><span class="lock-reason">🔒 ${c.lockReason || '条件不足'}</span>`;
+      } else {
+        btn.innerHTML = `<span style="opacity:.5;font-size:.8rem;margin-right:8px">${['壹','贰','叁'][i]}.</span>${c.text}
+          <div style="font-size:.75rem;opacity:.4;margin-top:4px">${c.desc || ''}</div>`;
+        btn.onclick = () => this.makeChoice(c, sceneId);
+      }
+
+      area.appendChild(btn);
+    });
+
+    setTimeout(() => area.classList.add('show'), 100);
+  },
+
+  /* ── 做出选择 ── */
+  makeChoice(choice, sceneId) {
+    const area = document.getElementById('choice-area');
+    area.classList.remove('show');
+
+    this.state.choicesMade.push({ scene: sceneId, choice: choice.text });
+
+    // 应用效果
+    if (choice.effects) {
+      this.applyEffects(choice.effects);
+    }
+
+    // 跳转
+    if (choice.next) {
+      setTimeout(() => this.enterScene(choice.next), 500);
+    }
+  },
+
+  /* ── 支线对话系统 ── */
+  showDialogue(dialogue, sceneId) {
+    const panel = document.getElementById('dialogue-panel');
+    const speaker = document.getElementById('dlg-speaker');
+    const text = document.getElementById('dlg-text');
+    const choices = document.getElementById('dlg-choices');
+
+    speaker.textContent = dialogue.speaker;
+    text.textContent = dialogue.greeting;
+
+    this.renderDialogueTopics(dialogue, sceneId);
+
+    panel.classList.add('show');
+  },
+
+  renderDialogueTopics(dialogue, sceneId) {
+    const choices = document.getElementById('dlg-choices');
+    choices.innerHTML = '';
+
+    dialogue.topics.forEach(topic => {
+      const asked = this.state.dialogueAsked.includes(topic.id);
+      const btn = document.createElement('div');
+      btn.className = 'dialogue-choice' + (asked ? ' asked' : '');
+      btn.innerHTML = `<span class="topic-tag">[${topic.tag}]</span>${asked ? '已询问' : topic.question}`;
+      if (!asked) {
+        btn.onclick = () => {
+          this.state.dialogueAsked.push(topic.id);
+          if (topic.effects) this.applyEffects(topic.effects);
+          this.showDialogueAnswer(dialogue, topic, sceneId);
+        };
+      }
+      choices.appendChild(btn);
+    });
+
+    // 离开按钮
+    const leaveBtn = document.createElement('div');
+    leaveBtn.className = 'dialogue-choice';
+    leaveBtn.style.borderColor = 'rgba(180,140,80,.15)';
+    leaveBtn.style.opacity = '.6';
+    leaveBtn.textContent = dialogue.leaveText || '离开';
+    leaveBtn.onclick = () => {
+      if (dialogue.onLeave) this.applyEffects(dialogue.onLeave);
+      document.getElementById('dialogue-panel').classList.remove('show');
+      // 继续到下一场景
+      const scene = STORY[sceneId];
+      if (scene?.next) {
+        setTimeout(() => this.enterScene(scene.next), 600);
+      }
+    };
+    choices.appendChild(leaveBtn);
+  },
+
+  showDialogueAnswer(dialogue, topic, sceneId) {
+    const text = document.getElementById('dlg-text');
+    text.textContent = topic.answer;
+    text.style.animation = 'none';
+    text.offsetHeight; // force reflow
+    text.style.animation = 'fade-in .5s ease';
+
+    // 重新渲染话题列表
+    setTimeout(() => this.renderDialogueTopics(dialogue, sceneId), 1500);
+  },
+
+  /* ── 物品系统 ── */
+  gainItem(itemId, msg) {
+    if (this.state.inventory.includes(itemId)) return;
+    this.state.inventory.push(itemId);
+
+    const item = ITEMS[itemId];
+    if (!item) return;
+
+    const notify = document.getElementById('item-notify');
+    document.getElementById('notify-icon').textContent = item.icon;
+    document.getElementById('notify-name').textContent = item.name;
+    document.getElementById('notify-desc').textContent = msg || item.desc;
+
+    notify.classList.add('show');
+    setTimeout(() => notify.classList.remove('show'), 3000);
+  },
+
+  /* ── 效果应用 ── */
+  applyEffects(effects) {
+    if (!effects) return;
+
+    // flags
+    if (effects.flags) {
+      Object.entries(effects.flags).forEach(([k, v]) => {
+        this.state.flags[k] = v;
+      });
+    }
+
+    // stats
+    if (effects.stats) {
+      Object.entries(effects.stats).forEach(([k, v]) => {
+        if (this.state.stats[k] !== undefined) {
+          this.state.stats[k] = Math.min(100, Math.max(0, this.state.stats[k] + v));
+        }
+      });
+      this.updateAttrDisplay();
+    }
+
+    // items
+    if (effects.items) {
+      effects.items.forEach(id => this.gainItem(id));
+    }
+  },
+
+  /* ── 属性面板更新 ── */
+  updateAttrDisplay() {
+    const s = this.state.stats;
+    document.getElementById('attr-cultivation').textContent = s.cultivation;
+    document.getElementById('attr-heart').textContent = s.heart;
+    document.getElementById('attr-sword').textContent = s.sword;
+  },
+
+  /* ── 触发结局 ── */
+  triggerEnding(endingData) {
+    if (this.timeCheckInterval) clearInterval(this.timeCheckInterval);
+
+    const panel = document.getElementById('ending-panel');
+    document.getElementById('ending-title').textContent = endingData.name;
+    document.getElementById('ending-subtitle').textContent = endingData.stats?.title || '';
+
+    // 逐行显示描述
+    const descEl = document.getElementById('ending-desc');
+    descEl.innerHTML = endingData.desc.replace(/\n/g, '<br>');
+
+    // 统计
+    const statsEl = document.getElementById('ending-stats');
+    const elapsed = Math.floor((Date.now() - this.state.startTime) / 1000);
+    const min = Math.floor(elapsed / 60);
+    const sec = elapsed % 60;
+    statsEl.innerHTML = `
+      <div class="ending-stat"><div class="stat-val">${this.state.choicesMade.length}</div><div class="stat-label">抉择次数</div></div>
+      <div class="ending-stat"><div class="stat-val">${this.state.inventory.length}</div><div class="stat-label">获得物品</div></div>
+      <div class="ending-stat"><div class="stat-val">${min}:${String(sec).padStart(2,'0')}</div><div class="stat-label">用时</div></div>
+    `;
+
+    setTimeout(() => panel.classList.add('show'), 1500);
+  }
+};
+
+/* ─────── 重写 enterScene 以支持结局 ─────── */
+const _origEnterScene = game.enterScene.bind(game);
+game.enterScene = function(sceneId) {
+  const scene = STORY[sceneId];
+  if (!scene) return;
+
+  // 如果上一个场景有 ending，先触发
+  const prevScene = STORY[this.state.currentScene];
+  if (prevScene?.ending && sceneId !== this.state.currentScene) {
+    this.triggerEnding(prevScene.ending);
+    return;
+  }
+
+  _origEnterScene(sceneId);
+
+  // 进入结局场景时，倒计时后触发结局面板
+  if (scene.ending) {
+    setTimeout(() => {
+      this.triggerEnding(scene.ending);
+    }, scene.duration || 8000);
+  }
+};
+
+/* ─────── 重写 startSceneTimeline 处理结局场景的 next ─────── */
+const _origTimeline = game.startSceneTimeline.bind(game);
+game.startSceneTimeline = function(scene, sceneId) {
+  if (scene.ending) {
+    // 结局场景：显示旁白 + 最后触发结局面板
+    this.videoStartTime = Date.now();
+    this.currentDuration = scene.duration || 8000;
+
+    if (this.timeCheckInterval) clearInterval(this.timeCheckInterval);
+
+    const processed = new Set();
+    this.timeCheckInterval = setInterval(() => {
+      const elapsed = Date.now() - this.videoStartTime;
+
+      if (scene.narration && !processed.has('narr') && elapsed >= (scene.narration.delay || 0)) {
+        processed.add('narr');
+        this.showNarration(scene.narration.text, scene.narration.sub, scene.narration.duration || 4000);
+      }
+
+      if (elapsed >= this.currentDuration) {
+        clearInterval(this.timeCheckInterval);
+        this.triggerEnding(scene.ending);
+      }
+    }, 100);
+    return;
+  }
+  _origTimeline(scene, sceneId);
+};
+
+/* ─────── 启动 ─────── */
+game.init();
+</script>
+</body>
+</html>

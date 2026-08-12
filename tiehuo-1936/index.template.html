@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>铁与火 1936</title>
+<style>
+/* ======== 基础 ======== */
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; }
+body {
+  background:#0b0e14;
+  color:#d7dbe2;
+  font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+  overflow:hidden;
+  user-select:none;
+}
+button { cursor:pointer; font-family:inherit; }
+#app { display:flex; flex-direction:column; height:100vh; }
+
+/* ======== 顶部栏 ======== */
+#topbar {
+  display:flex; align-items:center; gap:10px;
+  padding:6px 12px;
+  background:#141923;
+  border-bottom:1px solid #2a3142;
+  flex:0 0 auto;
+}
+#dateBox { font-size:15px; font-weight:bold; color:#e8c66a; min-width:110px; letter-spacing:1px; }
+.speedBtn {
+  background:#1c2331; color:#9aa3b5; border:1px solid #2f3850;
+  padding:4px 10px; border-radius:4px; font-size:13px;
+}
+.speedBtn:hover { background:#263048; }
+.speedBtn.on { background:#3a4a6e; color:#fff; border-color:#5a709e; }
+#pauseBtn { min-width:58px; }
+.topSpacer { flex:1; }
+#topMsg { font-size:12px; color:#7a8396; }
+#alarmBtn {
+  background:#5a2a2a; color:#ff9b9b; border:1px solid #8a3a3a;
+  padding:4px 10px; border-radius:4px; font-size:13px; display:none;
+}
+#alarmBtn.blink { animation:blink 1s infinite; }
+@keyframes blink { 50% { opacity:.35; } }
+#warnMsg {
+  background:#5a2a2a; color:#ff9b9b; border:1px solid #8a3a3a;
+  padding:4px 10px; border-radius:4px; font-size:13px;
+  max-width:380px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:none;
+}
+#warnMsg.blink { animation:blink 1s infinite; }
+
+/* ======== 主区 ======== */
+#main { flex:1; display:flex; min-height:0; }
+#canvasWrap { flex:1; position:relative; background:#0e1522; min-width:0; }
+#map { position:absolute; inset:0; width:100%; height:100%; display:block; }
+#newsBox {
+  position:absolute; left:10px; bottom:10px; width:360px; max-height:180px;
+  overflow:hidden; pointer-events:none;
+}
+.newsLine {
+  font-size:11px; color:#8a93a6; line-height:1.5;
+  background:rgba(12,16,24,.75); border-left:2px solid #3a4a6e;
+  padding:2px 8px; margin-top:3px; border-radius:2px;
+  animation:fadein .3s;
+}
+@keyframes fadein { from{opacity:0; transform:translateY(4px);} }
+.newsLine.major { color:#e8c66a; border-left-color:#c9a23e; }
+
+/* 战争进度条（玩家参与时画在地图上） */
+#warBar {
+  position:absolute; right:10px; bottom:10px; width:280px;
+  background:rgba(12,16,24,.85); border:1px solid #2f3850; border-radius:6px;
+  padding:8px 10px; display:none;
+}
+#warBar .wbLabel { font-size:12px; color:#e8c66a; margin-bottom:4px; }
+#warBar .wbTrack {
+  height:8px; background:#1c2331; border-radius:4px; overflow:hidden; position:relative;
+}
+#warBar .wbFill { height:100%; background:linear-gradient(90deg,#c0392b,#e67e22); transition:width .2s; }
+#warBar .wbNum { font-size:11px; color:#8a93a6; margin-top:3px; }
+
+/* ======== 侧栏 ======== */
+#panel {
+  width:320px; flex:0 0 auto; background:#141923;
+  border-left:1px solid #2a3142; overflow-y:auto; padding:12px;
+}
+.panelTitle {
+  font-size:16px; font-weight:bold; color:#e8c66a;
+  border-bottom:1px solid #2a3142; padding-bottom:6px; margin-bottom:10px;
+}
+.pStat {
+  display:flex; justify-content:space-between; font-size:13px;
+  padding:3px 0; border-bottom:1px solid #1c2331;
+}
+.pStat .k { color:#8a93a6; }
+.pStat .v { color:#d7dbe2; font-weight:bold; }
+.pSec { font-size:12px; color:#5a709e; margin:12px 0 6px; letter-spacing:2px; }
+.sliderRow { margin-bottom:8px; }
+.sliderRow .lbl { display:flex; justify-content:space-between; font-size:12px; color:#9aa3b5; margin-bottom:2px; }
+.sliderRow input[type=range] { width:100%; accent-color:#c9a23e; }
+.btnRow { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.actionBtn {
+  flex:1; min-width:90px; padding:7px 8px; border-radius:5px;
+  background:#1c2331; border:1px solid #2f3850; color:#d7dbe2; font-size:13px;
+}
+.actionBtn:hover { background:#263048; }
+.actionBtn.warn { border-color:#8a3a3a; color:#ff9b9b; }
+.actionBtn.warn:hover { background:#3a1f1f; }
+.actionBtn:disabled { opacity:.4; cursor:not-allowed; }
+#warList { font-size:12px; }
+#warList .warLine {
+  border:1px solid #2a3142; border-radius:4px; padding:5px 7px; margin-bottom:5px;
+  background:#1a2130;
+}
+#warList .warHead { display:flex; justify-content:space-between; color:#c9cfda; }
+#warList .warP { height:6px; background:#0e1522; border-radius:3px; margin-top:4px; overflow:hidden; position:relative; }
+#warList .warP i { display:block; height:100%; position:absolute; top:0; }
+#warList .att { color:#e8805a; }
+
+/* ======== 弹窗 ======== */
+#overlay {
+  position:fixed; inset:0; background:rgba(5,8,14,.72); z-index:50;
+  display:none; align-items:center; justify-content:center;
+}
+#overlay.show { display:flex; }
+#modal {
+  width:480px; max-width:92vw; max-height:84vh; overflow-y:auto;
+  background:#1a2130; border:1px solid #3a4a6e; border-radius:10px;
+  padding:18px 22px; box-shadow:0 8px 40px rgba(0,0,0,.6);
+}
+#modal h2 { color:#e8c66a; font-size:18px; margin-bottom:8px; }
+#modal .mBody { font-size:13px; line-height:1.7; color:#c9cfda; margin-bottom:14px; white-space:pre-line; }
+#modal .mBtns { display:flex; gap:8px; justify-content:flex-end; }
+
+/* ======== 新手引导层 ======== */
+#tutLayer { position:fixed; inset:0; z-index:60; pointer-events:none; }
+#tutLayer.hide { display:none; }
+#tutSpot {
+  position:fixed; pointer-events:none; border:2px solid #e8c66a; border-radius:6px;
+  box-shadow:0 0 0 9999px rgba(5,8,14,.68);
+  transition:left .18s, top .18s, width .18s, height .18s;
+}
+#tutCard {
+  position:fixed; left:50%; bottom:26px; transform:translateX(-50%);
+  width:min(92vw,460px); background:#1a2130; border:1px solid #c9a23e; border-radius:10px;
+  padding:14px 18px; box-shadow:0 8px 40px rgba(0,0,0,.6); pointer-events:auto;
+}
+#tutCard.centered { bottom:auto; top:50%; transform:translate(-50%,-50%); }
+#tutCard .tutStep { font-size:11px; color:#5a709e; letter-spacing:2px; }
+#tutCard .tutTitle { color:#e8c66a; font-size:16px; font-weight:bold; margin:4px 0 6px; }
+#tutCard .tutText { font-size:13px; line-height:1.7; color:#c9cfda; white-space:pre-line; margin-bottom:10px; }
+#tutCard .tutBtns { display:flex; justify-content:flex-end; gap:8px; }
+#tutSkip { background:transparent; border:none; color:#7a8396; font-size:12px; padding:6px 8px; }
+#tutNext { background:linear-gradient(135deg,#b08d36,#e8c66a); color:#17150f; border:none; padding:7px 22px; border-radius:5px; font-weight:bold; }
+
+/* ======== 开始页 ======== */
+#startPage {
+  position:fixed; inset:0; z-index:100;
+  background:linear-gradient(160deg,#0d1320 0%,#161c2b 55%,#1a2233 100%);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  transition:opacity .5s;
+}
+#startPage.hide { opacity:0; pointer-events:none; }
+#startPage h1 {
+  font-size:52px; letter-spacing:12px; color:#e8c66a;
+  text-shadow:0 0 30px rgba(232,198,106,.4); margin-bottom:4px;
+}
+#startPage .sub { color:#7a8396; font-size:14px; margin-bottom:30px; letter-spacing:4px; }
+#spSearch { width:340px; padding:9px 12px; border-radius:6px; border:1px solid #2f3850; background:#101624; color:#d7dbe2; font-size:14px; margin-bottom:14px; outline:none; }
+#spSearch:focus { border-color:#5a709e; }
+#spList {
+  width:420px; max-height:46vh; overflow-y:auto; border:1px solid #2a3142;
+  border-radius:8px; background:rgba(10,14,22,.6);
+}
+.spItem {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:8px 14px; font-size:13px; border-bottom:1px solid #1c2331; cursor:pointer;
+}
+.spItem:hover { background:#1c2331; }
+.spItem .flag { font-size:15px; }
+.spItem .en { color:#7a8396; font-size:11px; margin-left:8px; }
+.spItem .num { color:#9aa3b5; font-size:11px; }
+.spItem.sel { background:#263048; box-shadow:inset 3px 0 0 #e8c66a; }
+#spDiff { display:flex; gap:8px; margin:16px 0; }
+.diffBtn {
+  padding:6px 18px; border-radius:20px; border:1px solid #2f3850;
+  background:#101624; color:#9aa3b5; font-size:13px;
+}
+.diffBtn.on { background:#3a4a6e; color:#fff; border-color:#5a709e; }
+#spStart {
+  padding:10px 46px; border-radius:8px; font-size:16px; font-weight:bold;
+  background:linear-gradient(135deg,#b08d36,#e8c66a); color:#17150f; border:none;
+  box-shadow:0 4px 16px rgba(232,198,106,.25);
+}
+#spStart:hover { filter:brightness(1.1); }
+#spStart:disabled { opacity:.4; cursor:not-allowed; filter:none; }
+#spTip { margin-top:12px; font-size:11px; color:#4a5366; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div id="dateBox">1936.1.1</div>
+    <button id="pauseBtn" class="speedBtn">⏸ 暂停</button>
+    <button id="spd1" class="speedBtn">1×</button>
+    <button id="spd3" class="speedBtn">3×</button>
+    <button id="spd8" class="speedBtn">8×</button>
+    <div class="topSpacer"></div>
+    <button id="alarmBtn">⚠ 你被攻击了</button>
+    <span id="warnMsg"></span>
+    <button id="helpBtn" class="speedBtn" title="操作指南">❓</button>
+    <div id="topMsg"></div>
+  </div>
+  <div id="main">
+    <div id="canvasWrap">
+      <canvas id="map"></canvas>
+      <div id="newsBox"></div>
+      <div id="warBar">
+        <div class="wbLabel" id="wbLabel"></div>
+        <div class="wbTrack"><div class="wbFill" id="wbFill"></div></div>
+        <div class="wbNum" id="wbNum"></div>
+      </div>
+    </div>
+    <div id="panel"></div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div id="modal">
+    <h2 id="modalTitle"></h2>
+    <div class="mBody" id="modalBody"></div>
+    <div class="mBtns" id="modalBtns"></div>
+  </div>
+</div>
+
+<div id="tutLayer" class="hide">
+  <div id="tutSpot"></div>
+  <div id="tutCard">
+    <div class="tutStep" id="tutStep"></div>
+    <div class="tutTitle" id="tutTitle"></div>
+    <div class="tutText" id="tutText"></div>
+    <div class="tutBtns">
+      <button id="tutSkip">跳过引导</button>
+      <button id="tutNext">下一步 →</button>
+    </div>
+  </div>
+</div>
+
+<div id="startPage">
+  <h1>铁与火 1936</h1>
+  <div class="sub">⏳ 一个国家一个命运</div>
+  <input id="spSearch" type="text" placeholder="🔍 搜索国家…（中文或英文）">
+  <div id="spList"></div>
+  <div id="spDiff">
+    <button class="diffBtn" data-d="1" title="简单：指挥辅助 +45%（轻松上手）">简单 (+45%)</button>
+    <button class="diffBtn on" data-d="2" title="普通：无指挥加成，标准体验">普通</button>
+    <button class="diffBtn" data-d="3" title="困难：AI 侵略性与产能更高">困难</button>
+  </div>
+  <button id="spStart" disabled>开 始</button>
+  <div id="spTip">· 双线战争会分摊兵力 · 国土被攻到 100% 即亡国<br>· 被灭后可换国继续 · 数据全在本地，无需联网</div>
+  <button id="spHelp" class="diffBtn" style="margin-top:10px">❓ 第一次玩？点我</button>
+</div>
+
+<script>
+/*__DATA__*/
+/*__MODULES__*/
+</script>
+</body>
+</html>
